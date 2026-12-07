@@ -1,0 +1,71 @@
+name: poc-matomo
+
+services:
+  db:
+    image: mariadb:11.4.14
+    command: ["--max-allowed-packet=64MB"]
+    environment:
+      MARIADB_DATABASE: matomo
+      MARIADB_USER: matomo
+      MARIADB_PASSWORD: ${MATOMO_DB_PASSWORD:?make env calistirin}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?make env calistirin}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  matomo:
+    image: matomo:5.14.3-apache
+    environment: &matomo-env
+      # Kurulum sihirbazındaki veritabanı alanlarını önceden doldurur
+      MATOMO_DATABASE_HOST: db
+      MATOMO_DATABASE_ADAPTER: PDO\MYSQL
+      MATOMO_DATABASE_TABLES_PREFIX: matomo_
+      MATOMO_DATABASE_USERNAME: matomo
+      MATOMO_DATABASE_PASSWORD: ${MATOMO_DB_PASSWORD}
+      MATOMO_DATABASE_DBNAME: matomo
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - app:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [default, poc]
+    restart: unless-stopped
+
+  # Raporları periyodik hesaplar (tarayıcıdan tetiklenen archiving kapalı olacak)
+  cron:
+    image: matomo:5.14.3-apache
+    user: www-data
+    environment: *matomo-env
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          if [ -f /var/www/html/config/config.ini.php ]; then
+            php /var/www/html/console core:archive --url=http://localhost:8081/
+          fi
+          sleep "$${ARCHIVE_INTERVAL:-300}"
+        done
+    volumes:
+      - app:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+
+volumes:
+  app:
+  db:
+
+networks:
+  poc:
+    name: analytics-poc
+    external: true
