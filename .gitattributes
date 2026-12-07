@@ -1,0 +1,3 @@
+# Dosyalar Linux container'larına bağlanıyor; satır sonu her yerde LF olmalı
+* text=auto eol=lf
+*.png binary

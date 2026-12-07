@@ -1,0 +1,11 @@
+# Secret'lar: yalnız .env.example commit'lenir
+.env
+*.env
+!*.env.example
+!.env.example
+
+# Veri ve dökümler
+data/
+*.sql.gz
+*.dump
+*.mmdb
