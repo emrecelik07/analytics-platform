@@ -1,0 +1,33 @@
+dn: uid=analitik.admin,ou=users,dc=test,dc=local
+objectClass: inetOrgPerson
+uid: analitik.admin
+cn: Analitik Admin
+givenName: Analitik
+sn: Admin
+mail: analitik.admin@ornek.com
+
+dn: uid=analitik.okur,ou=users,dc=test,dc=local
+objectClass: inetOrgPerson
+uid: analitik.okur
+cn: Analitik Okur
+givenName: Analitik
+sn: Okur
+mail: analitik.okur@ornek.com
+
+dn: uid=analitik.yetkisiz,ou=users,dc=test,dc=local
+objectClass: inetOrgPerson
+uid: analitik.yetkisiz
+cn: Analitik Yetkisiz
+givenName: Analitik
+sn: Yetkisiz
+mail: analitik.yetkisiz@ornek.com
+
+dn: cn=GG-Analitik-Admin,ou=groups,dc=test,dc=local
+objectClass: groupOfNames
+cn: GG-Analitik-Admin
+member: uid=analitik.admin,ou=users,dc=test,dc=local
+
+dn: cn=GG-Analitik-Okur,ou=groups,dc=test,dc=local
+objectClass: groupOfNames
+cn: GG-Analitik-Okur
+member: uid=analitik.okur,ou=users,dc=test,dc=local

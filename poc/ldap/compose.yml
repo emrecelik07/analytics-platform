@@ -1,0 +1,46 @@
+name: poc-ldap
+
+# Test dizini. Gerçek AD'ye bağlanılmaz.
+services:
+  openldap:
+    image: osixia/openldap:2.6.15
+    hostname: openldap
+    environment:
+      OPENLDAP_BOOTSTRAP_ORGANIZATION: "ESTU Test"
+      OPENLDAP_BOOTSTRAP_SUFFIX: "dc=test,dc=local"
+      OPENLDAP_BOOTSTRAP_DATA_TREE: "true"
+      # AD'deki gibi kullanıcı kaydında memberOf dolsun
+      OPENLDAP_BOOTSTRAP_MEMBEROF: "true"
+      # Uygulamaların dizinde arama yapacağı salt okuma hesabı
+      OPENLDAP_BOOTSTRAP_DATA_READONLY: "true"
+      # Değişken adı "HASHED" olsa da yalnız bu test ortamında düz metin veriliyor
+      OPENLDAP_BOOTSTRAP_DATA_ROOT_PASSWORD_HASHED: ${LDAP_ADMIN_PASSWORD:?make env calistirin}
+      OPENLDAP_BOOTSTRAP_DATA_READONLY_PASSWORD_HASHED: ${LDAP_READONLY_PASSWORD:?make env calistirin}
+    ports:
+      - "127.0.0.1:389:3890"
+    volumes:
+      - conf:/etc/openldap/slapd.d
+      - data:/var/lib/openldap/openldap-data
+    networks: [poc]
+    restart: unless-stopped
+
+  # Kullanıcı ve grupları sunucu ayaktayken ekler (memberOf ancak böyle dolar)
+  seed:
+    image: osixia/openldap:2.6.15
+    command: ["run", "--", "bash", "/seed/seed.sh"]
+    environment:
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD}
+      LDAP_USER_PASSWORD: ${LDAP_USER_PASSWORD:?make env calistirin}
+    volumes:
+      - ./seed:/seed:ro
+    depends_on: [openldap]
+    networks: [poc]
+
+volumes:
+  conf:
+  data:
+
+networks:
+  poc:
+    name: analytics-poc
+    external: true
