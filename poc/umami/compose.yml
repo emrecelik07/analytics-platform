@@ -1,0 +1,42 @@
+name: poc-umami
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD:?make env calistirin}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.1
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@db:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?make env calistirin}
+      TWO_FACTOR_ENCRYPTION_KEY: ${UMAMI_2FA_KEY:?make env calistirin}
+      # Dışarıya istek gitmesin
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+    ports:
+      - "127.0.0.1:8082:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/heartbeat"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    init: true
+    restart: unless-stopped
+
+volumes:
+  db:
