@@ -1,0 +1,70 @@
+# Analitik PoC komutları. WSL2 Ubuntu içinde, poc/ klasöründe çalıştırın.
+
+COMPOSE_SITE   = docker compose --project-directory test-site -f test-site/compose.yml
+COMPOSE_LDAP   = docker compose --project-directory ldap -f ldap/compose.yml
+COMPOSE_MATOMO = docker compose --project-directory matomo -f matomo/compose.yml
+COMPOSE_UMAMI  = docker compose --project-directory umami -f umami/compose.yml
+
+ENV_FILES = ldap/.env matomo/.env umami/.env
+
+.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset
+
+help:
+	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
+	@echo "make up         - her seyi ayaga kaldirir"
+	@echo "make up-matomo  - test sitesi + LDAP + Matomo (http://localhost:8081)"
+	@echo "make up-umami   - test sitesi + Umami (http://localhost:8082)"
+	@echo "make down       - durdurur (veri kalir)"
+	@echo "make logs       - son loglar"
+	@echo "make ps         - container durumu"
+	@echo "make stats      - CPU/RAM olcumu"
+	@echo "make reset      - durdurur ve TUM PoC verisini siler"
+
+env: $(ENV_FILES)
+
+# Her __RASTGELE__ icin ayri 64 karakterlik onaltilik deger uretilir
+%/.env: | %/.env.example
+	awk '/=__RASTGELE__/ { cmd = "openssl rand -hex 32"; cmd | getline r; close(cmd); sub(/=__RASTGELE__/, "=" r) } { print }' $*/.env.example > $@
+	chmod 600 $@
+
+network:
+	@docker network inspect analytics-poc >/dev/null 2>&1 || docker network create analytics-poc
+
+up: up-matomo up-umami
+
+up-site:
+	$(COMPOSE_SITE) up -d
+
+up-ldap: env network
+	$(COMPOSE_LDAP) up -d
+
+up-matomo: up-site up-ldap
+	$(COMPOSE_MATOMO) up -d
+
+up-umami: env up-site
+	$(COMPOSE_UMAMI) up -d
+
+down: env
+	$(COMPOSE_MATOMO) down
+	$(COMPOSE_UMAMI) down
+	$(COMPOSE_LDAP) down
+	$(COMPOSE_SITE) down
+
+logs: env
+	-$(COMPOSE_MATOMO) logs --tail=50
+	-$(COMPOSE_UMAMI) logs --tail=50
+	-$(COMPOSE_LDAP) logs --tail=50
+	-$(COMPOSE_SITE) logs --tail=20
+
+ps:
+	@docker ps -a --filter name=poc- --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+stats:
+	@docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}" $$(docker ps -q --filter name=poc-)
+
+reset: env
+	$(COMPOSE_MATOMO) down -v
+	$(COMPOSE_UMAMI) down -v
+	$(COMPOSE_LDAP) down -v
+	$(COMPOSE_SITE) down -v
+	-docker network rm analytics-poc
