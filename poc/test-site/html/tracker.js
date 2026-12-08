@@ -3,6 +3,23 @@
 (function () {
   var cfg = window.ANALYTICS || {};
 
+  // Global Privacy Control: iki tracker da GPC'ye bakmıyor, burada ele alınır.
+  // (DNT'yi trackerlar kendileri kontrol ediyor; aşağıdaki ayarlara bakın.)
+  try {
+    if (navigator.globalPrivacyControl === true) return;
+  } catch (e) { /* yoksay */ }
+
+  // Kişisel URL parametreleri tarayıcıdan hiç çıkmasın: sunucuya ulaşırsa
+  // web sunucusu erişim loguna yazılır (Matomo PoC bulgusu).
+  var SENSITIVE = ['tc', 'email', 'token'];
+
+  function clean(value) {
+    if (!value) return value;
+    var url = new URL(value, window.location.origin);
+    SENSITIVE.forEach(function (p) { url.searchParams.delete(p); });
+    return value.charAt(0) === '/' ? url.pathname + url.search + url.hash : url.href;
+  }
+
   function loadScript(src, attrs) {
     var s = document.createElement('script');
     s.async = true;
@@ -13,11 +30,13 @@
     document.head.appendChild(s);
   }
 
-  // Matomo. Kişisel URL parametreleri sunucu ayarıyla dışlanır (PoC'de test edilen budur).
+  // Matomo. Sunucudaki parametre dışlama ayarı ikinci katman olarak kalır.
   try {
     var m = cfg.matomo;
     if (m && m.url) {
       var _paq = (window._paq = window._paq || []);
+      _paq.push(['setCustomUrl', clean(window.location.href)]);
+      _paq.push(['setReferrerUrl', clean(document.referrer)]);
       _paq.push(['disableCookies']);
       _paq.push(['setDoNotTrack', true]);
       _paq.push(['trackPageView']);
@@ -28,19 +47,10 @@
     }
   } catch (e) { /* analitik hatası sayfayı etkilemez */ }
 
-  // Umami. Parametre dışlama sunucuda yok; gönderilmeden önce tarayıcıda temizlenir.
+  // Umami. Sunucuda parametre dışlama yok; gönderilmeden önce burada temizlenir.
   try {
     var u = cfg.umami;
     if (u && u.url) {
-      var SENSITIVE = ['tc', 'email', 'token'];
-
-      var clean = function (value) {
-        if (!value) return value;
-        var url = new URL(value, window.location.origin);
-        SENSITIVE.forEach(function (p) { url.searchParams.delete(p); });
-        return value.charAt(0) === '/' ? url.pathname + url.search + url.hash : url.href;
-      };
-
       window.umamiBeforeSend = function (type, payload) {
         try {
           payload.url = clean(payload.url);

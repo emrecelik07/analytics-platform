@@ -8,4 +8,10 @@ services:
     volumes:
       - ./html:/usr/share/nginx/html:ro
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [default, poc]
     restart: unless-stopped
+
+networks:
+  poc:
+    name: analytics-poc
+    external: true
