@@ -1,5 +1,8 @@
-// Kesinti izolasyonu: tracker'lar async yüklenir, her biri kendi try/catch'inde.
-// Analitik kapalıysa yalnız script isteği başarısız olur; sayfa etkilenmez.
+// Kesinti izolasyonu:
+// - Tracker'lar sayfanın load olayından SONRA, async eklenir. Sayfa açılırken eklenen async
+//   script'ler de load olayını bekletir; analitik yanıt vermezse sekme "yükleniyor" kalır ve
+//   window.onload'a bağlı kod gecikir (PoC kesinti testi bulgusu).
+// - Her tracker kendi try/catch'inde; analitik kapalıysa yalnız kendi isteği başarısız olur.
 (function () {
   var cfg = window.ANALYTICS || {};
 
@@ -30,6 +33,7 @@
     document.head.appendChild(s);
   }
 
+  function start() {
   // Matomo. Sunucudaki parametre dışlama ayarı ikinci katman olarak kalır.
   try {
     var m = cfg.matomo;
@@ -68,4 +72,11 @@
       });
     }
   } catch (e) { /* analitik hatası sayfayı etkilemez */ }
+  }
+
+  if (document.readyState === 'complete') {
+    start();
+  } else {
+    window.addEventListener('load', start);
+  }
 })();
