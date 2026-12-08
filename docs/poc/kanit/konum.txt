@@ -1,0 +1,35 @@
+# make konum-test (2026-12-08)
+## Matomo: kaydedilen IP ve konum
++------------------------------------------+---------------+------+-------+---------------+
+| sayfa                                    | kaydedilen_ip | ulke | bolge | sehir         |
++------------------------------------------+---------------+------+-------+---------------+
+| localhost:8080/konum-testi-8.8.8.8       | 8.8.0.0       | us   | CA    | Mountain View |
+| localhost:8080/konum-testi-195.175.39.39 | 195.175.0.0   | tr   | 34    | Esenyurt      |
++------------------------------------------+---------------+------+-------+---------------+
++-----------------------+---------+
+| diger_ziyaretlerin_ip | ziyaret |
++-----------------------+---------+
+| 8.8.0.0               |       1 |
+| 172.20.0.0            |       5 |
+| 195.175.0.0           |       1 |
++-----------------------+---------+
+## Umami: oturum tablosunun sütunları (IP sütunu yok) ve kaydedilen konum
+                                               session_sutunlari                                               
+---------------------------------------------------------------------------------------------------------------
+ session_id, website_id, browser, os, device, screen, language, country, region, city, created_at, distinct_id
+(1 row)
+
+           sayfa            | ulke | bolge |  sehir   
+----------------------------+------+-------+----------
+ /konum-testi-8.8.8.8       | US   |       | 
+ /konum-testi-195.175.39.39 | TR   | TR-34 | Istanbul
+ /konum-testi-8.8.8.8       | US   |       | 
+ /konum-testi-195.175.39.39 | TR   | TR-34 | Istanbul
+(4 rows)
+
+## Matomo'nun konum sağlayıcısı ve veritabanı dosyası
+-rw-r--r-- 1 www-data www-data 125263009 Dec  8 17:55 /var/www/html/misc/DBIP-City.mmdb
+## Umami image'ındaki konum veritabanı
+total 58504
+-rw-r--r--    1 nextjs   nodejs     9092426 Dec  2 23:15 GeoLite2-ASN.mmdb
+-rw-r--r--    1 nextjs   nodejs    50812208 Dec  2 23:15 GeoLite2-City.mmdb

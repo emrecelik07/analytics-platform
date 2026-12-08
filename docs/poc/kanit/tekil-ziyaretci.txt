@@ -1,0 +1,29 @@
+# make tekil-test (2026-12-08) — varsayılan ayarlar
+Gönderilen ziyaretler: 5 (Matomo site 2, Umami 33333333-3333-4333-8333-333333333333)
+
+Dönem                        Gerçek kişi  Matomo tekil  Matomo ziyaret  Umami tekil  Umami ziyaret
+Gün 30 Kasım                           1             1               1            1              1
+Gün 7 Aralık (2 ziyaret)               1             2               2            1              2
+Hafta 30 Kas-6 Ara (A)                 1             2               2            2              2
+Hafta 7-13 Ara (B)                     1             3               3            1              3
+Ay Kasım (A)                           1             1               1            1              1
+Ay Aralık (A ve B)                     2             4               4            2              4
+
+# Aynı ziyaretlerin Matomo kaydı: 18 ve 19 aynı gün, aynı config_id, farklı idvisitor
+| idvisit | idvisitor        | config_id        | visit_first_action_time (UTC) |
+|      16 | 4BF098D873449338 | 1153DC673785CD84 | 2026-11-30 07:00:00 |
+|      17 | 4C8B7E12F74245EB | 8B6586EC8BB7F665 | 2026-12-01 07:00:00 |
+|      18 | 5701C2B298418E34 | 756898CE0BC8B455 | 2026-12-07 07:00:00 |
+|      19 | 86F256393D898AAA | 756898CE0BC8B455 | 2026-12-07 12:00:00 |
+|      20 | E2E9E00590E76DE2 | F4B204C1DCAA2D58 | 2026-12-08 06:00:00 |
+
+# make tekil-test TEKIL_ETIKET=geri-bakis-1gun — Matomo [Tracker] window_look_back_for_visitor = 86400
+Gönderilen ziyaretler: 5 (Matomo site 3, Umami 60c4ccdb-cfaf-5612-b194-a6878679ff8e)
+
+Dönem                        Gerçek kişi  Matomo tekil  Matomo ziyaret  Umami tekil  Umami ziyaret
+Gün 30 Kasım                           1             1               1            1              1
+Gün 7 Aralık (2 ziyaret)               1             1               2            1              2
+Hafta 30 Kas-6 Ara (A)                 1             2               2            2              2
+Hafta 7-13 Ara (B)                     1             2               3            1              3
+Ay Kasım (A)                           1             1               1            1              1
+Ay Aralık (A ve B)                     2             3               4            2              4
