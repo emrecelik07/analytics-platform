@@ -1,0 +1,8 @@
+# make umami-yetki-test (2026-12-08)
+Görebildiği siteler                  GET    İZİN VERİLDİ -> Test sitesi
+Ekip sitesinin istatistiği           GET    İZİN VERİLDİ
+Ekip dışı sitenin istatistiği        GET    REDDEDİLDİ (401)
+Ekip sitesinin adını değiştirme      POST   REDDEDİLDİ (401)
+Ekip sitesinin verisini sıfırlama    POST   REDDEDİLDİ (401)
+Ekip sitesini silme                  DELETE REDDEDİLDİ (401)
+Yeni site oluşturma                  POST   REDDEDİLDİ (401)

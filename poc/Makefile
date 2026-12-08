@@ -7,7 +7,7 @@ COMPOSE_UMAMI  = docker compose --project-directory umami -f umami/compose.yml
 
 ENV_FILES = ldap/.env matomo/.env umami/.env
 
-.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test
+.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \n        setup-umami umami-yetki-test
 
 help:
 	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
@@ -18,6 +18,8 @@ help:
 	@echo "make setup-matomo-ldap  - LoginLdap eklentisi + test LDAP baglantisi"
 	@echo "make matomo-ldap-sync   - LDAP grubu -> Matomo yetkisi esleme"
 	@echo "make matomo-ldap-test   - uc test kullanicisiyla giris denemesi"
+	@echo "make setup-umami        - Umami admin parolasi, test ekibi, siteler, okur kullanicisi"
+	@echo "make umami-yetki-test   - okur kullanicisinin yetki sinirlari"
 	@echo "make down       - durdurur (veri kalir)"
 	@echo "make logs       - son loglar"
 	@echo "make ps         - container durumu"
@@ -59,6 +61,12 @@ matomo-ldap-sync:
 
 matomo-ldap-test:
 	bash matomo/ldap-giris-testi.sh
+
+setup-umami: up-umami
+	python3 umami/kurulum.py
+
+umami-yetki-test:
+	cd umami && python3 yetki-testi.py
 
 down: env
 	$(COMPOSE_MATOMO) down
