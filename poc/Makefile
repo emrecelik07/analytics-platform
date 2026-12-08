@@ -7,7 +7,11 @@ COMPOSE_UMAMI  = docker compose --project-directory umami -f umami/compose.yml
 
 ENV_FILES = ldap/.env matomo/.env umami/.env
 
-.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \n        setup-umami umami-yetki-test
+# Tarayıcı script'leri (test trafiği, gizlilik/kesinti testleri, ekran görüntüleri)
+PLAYWRIGHT = docker run --rm --network analytics-poc -e PYTHONDONTWRITEBYTECODE=1 	-v "$(CURDIR)/tarayici:/work:ro" -v "$(CURDIR)/../docs/poc/img:/img" -w /work 	--env-file matomo/.env --env-file umami/.env poc-tarayici:1.65.3
+ZIYARETCI ?= 30
+
+.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \n        setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test
 
 help:
 	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
@@ -20,6 +24,10 @@ help:
 	@echo "make matomo-ldap-test   - uc test kullanicisiyla giris denemesi"
 	@echo "make setup-umami        - Umami admin parolasi, test ekibi, siteler, okur kullanicisi"
 	@echo "make umami-yetki-test   - okur kullanicisinin yetki sinirlari"
+	@echo "make trafik [ZIYARETCI=30] - test sitesinde gercek tarayiciyla ziyaret uretir"
+	@echo "make archive            - Matomo raporlarini hemen hesaplar"
+	@echo "make olcum ETIKET=bosta - CPU/RAM ve veritabani boyutu (docs/poc/kanit/olcum-ETIKET.txt)"
+	@echo "make gizlilik-test      - DNT, GPC, opt-out ve URL parametresi testleri"
 	@echo "make down       - durdurur (veri kalir)"
 	@echo "make logs       - son loglar"
 	@echo "make ps         - container durumu"
@@ -38,7 +46,7 @@ network:
 
 up: up-matomo up-umami
 
-up-site:
+up-site: network
 	$(COMPOSE_SITE) up -d
 
 up-ldap: env network
@@ -47,7 +55,7 @@ up-ldap: env network
 up-matomo: up-site up-ldap
 	$(COMPOSE_MATOMO) up -d
 
-up-umami: env up-site
+up-umami: env network up-site
 	$(COMPOSE_UMAMI) up -d
 
 setup-matomo: up-matomo
@@ -67,6 +75,23 @@ setup-umami: up-umami
 
 umami-yetki-test:
 	cd umami && python3 yetki-testi.py
+
+tarayici-image:
+	@docker image inspect poc-tarayici:1.65.3 >/dev/null 2>&1 || docker build -q -t poc-tarayici:1.65.3 tarayici
+
+trafik: tarayici-image
+	$(PLAYWRIGHT) python3 trafik.py $(ZIYARETCI)
+
+archive:
+	$(COMPOSE_MATOMO) exec -T -u www-data matomo php console core:archive --url=http://localhost:8081/
+
+gizlilik-test: tarayici-image
+	$(PLAYWRIGHT) python3 gizlilik-testi.py
+	bash gizlilik-db.sh
+
+ETIKET ?= olcum
+olcum:
+	bash olcum.sh $(ETIKET) | tee ../docs/poc/kanit/olcum-$(ETIKET).txt
 
 down: env
 	$(COMPOSE_MATOMO) down

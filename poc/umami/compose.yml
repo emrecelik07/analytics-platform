@@ -35,8 +35,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+    networks: [default, poc]
     init: true
     restart: unless-stopped
 
 volumes:
   db:
+
+networks:
+  poc:
+    name: analytics-poc
+    external: true

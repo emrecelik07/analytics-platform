@@ -1,0 +1,3 @@
+# Tarayıcılar ve sistem bağımlılıkları image'da; Python paketi aynı sürümle eklenir
+FROM mcr.microsoft.com/playwright/python:v1.65.3-noble
+RUN pip install --no-cache-dir --break-system-packages playwright==1.65.3

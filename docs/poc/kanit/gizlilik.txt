@@ -1,0 +1,53 @@
+# make gizlilik-test (2026-12-08)
+Normal ziyaret                                                 Matomo: 2 istek   Umami: 2 istek
+DNT açık (navigator.doNotTrack=1 + DNT başlığı)                Matomo: 0 istek   Umami: 0 istek
+GPC açık (navigator.globalPrivacyControl + Sec-GPC başlığı)    Matomo: 0 istek   Umami: 0 istek
+Opt-out sayfasında iki araçtan da çıkış                        Matomo: 0 istek   Umami: 0 istek
+                                                               çerezler: ['mtm_consent_removed']  localStorage umami.disabled=1
+
+Kişisel parametreli adres: http://localhost:8080/basvuru.html?email=deneme@ornek.com&tc=00000000000&token=test123&kaynak=anasayfa
+Tarayıcının araçlara gönderdiği adres:
+  Matomo: http://localhost:8080/basvuru.html?kaynak=anasayfa
+  Umami : http://localhost:8080/basvuru.html?kaynak=anasayfa
+(Kaydedilen adresler ve sunucu katmanı için aşağıdaki veritabanı çıktısına bakın.)
+## Matomo sunucu katmanı: JavaScript olmadan, kişisel parametreli doğrudan izleme isteği
++----------------------------------------------------------+
+| kaydedilen                                               |
++----------------------------------------------------------+
+| localhost:8080/sunucu-dislama-testi.html?kaynak=dogrudan |
++----------------------------------------------------------+
+## Matomo: kaydedilen basvuru.html adresleri
++---------------------------------------------+
+| kaydedilen_adres                            |
++---------------------------------------------+
+| Başvuru - Analitik test sitesi              |
+| localhost:8080/basvuru.html?kaynak=anasayfa |
+| localhost:8080/basvuru.html                 |
++---------------------------------------------+
+## Umami: kaydedilen basvuru.html adresleri
+   url_path    |    url_query    
+---------------+-----------------
+ /basvuru.html | 
+ /basvuru.html | kaynak=anasayfa
+(2 rows)
+
+## Kişisel parametre içeren kayıt sayısı (0 olmalı)
++--------+
+| matomo |
++--------+
+|      0 |
++--------+
+ umami 
+-------
+     0
+(1 row)
+
+## Matomo erişim logunda, tarayıcıdan gelen kişisel parametreli satır (son 2 dakika, 0 olmalı)
+0
+## Matomo sunucu tarafı DNT: JavaScript olmadan, DNT: 1 başlığıyla doğrudan izleme isteği
++--------------------+
+| kaydedilen         |
++--------------------+
+| dnt-sunucu-testi-0 |
++--------------------+
+(dnt-sunucu-testi-1 listede yoksa Matomo DNT başlıklı isteği kaydetmemiş demektir)
