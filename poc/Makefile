@@ -15,7 +15,7 @@ ZIYARETCI ?= 30
 
 .PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \
 	setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \
-	setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test konum-test tekil-test saklama-test umami-veri-sil kesinti-test kesinti-olc ekran
+	setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test konum-test tekil-test saklama-test umami-veri-sil kesinti-test kesinti-olc ekran disa-aktarim-test
 
 help:
 	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
@@ -38,6 +38,7 @@ help:
 	@echo "make umami-veri-sil GUN=180 - Umami'de GUN gunden eski veriyi siler"
 	@echo "make kesinti-test       - analitik kapali/donmusken test sitesinin acilisi"
 	@echo "make ekran [EKRAN=matomo|umami] - rapor ekran goruntuleri (docs/poc/img)"
+	@echo "make disa-aktarim-test  - SQL dokumunden geri yukleme testi"
 	@echo "make down       - durdurur (veri kalir)"
 	@echo "make logs       - son loglar"
 	@echo "make ps         - container durumu"
@@ -120,6 +121,9 @@ kesinti-olc:
 
 ekran: tarayici-image
 	$(PLAYWRIGHT) python3 ekran.py $(EKRAN)
+
+disa-aktarim-test:
+	bash disa-aktarim-testi.sh
 
 ETIKET ?= olcum
 olcum:
