@@ -9,3 +9,6 @@ data/
 *.sql.gz
 *.dump
 *.mmdb
+
+# Python önbelleği
+__pycache__/

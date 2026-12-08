@@ -1,4 +1,4 @@
-# Grup üyeliği değişince yetki: ekleme ve geri alma (2026-12-08)
+# make matomo-ldap-grup-test (2026-12-08, temiz kurulum)
 == 1) analitik.okur, GG-Analitik-Admin grubuna ekleniyor
 GG-Analitik-Admin: analitik.okur analitik.admin
 GG-Analitik-Okur:  analitik.okur

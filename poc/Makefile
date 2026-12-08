@@ -26,6 +26,7 @@ help:
 	@echo "make setup-matomo-ldap  - LoginLdap eklentisi + test LDAP baglantisi"
 	@echo "make matomo-ldap-sync   - LDAP grubu -> Matomo yetkisi esleme"
 	@echo "make matomo-ldap-test   - uc test kullanicisiyla giris denemesi"
+	@echo "make matomo-ldap-grup-test - grup uyeligi degisince yetkinin degistigini gosterir"
 	@echo "make setup-umami        - Umami admin parolasi, test ekibi, siteler, okur kullanicisi"
 	@echo "make umami-yetki-test   - okur kullanicisinin yetki sinirlari"
 	@echo "make trafik [ZIYARETCI=30] - test sitesinde gercek tarayiciyla ziyaret uretir"
@@ -80,6 +81,9 @@ matomo-ldap-sync:
 
 matomo-ldap-test:
 	bash matomo/ldap-giris-testi.sh
+
+matomo-ldap-grup-test:
+	bash matomo/ldap-grup-testi.sh
 
 setup-umami: up-umami
 	python3 umami/kurulum.py

@@ -1,4 +1,4 @@
-# make umami-yetki-test (2026-12-08)
+# make umami-yetki-test (2026-12-08, temiz kurulum)
 Görebildiği siteler                  GET    İZİN VERİLDİ -> Test sitesi
 Ekip sitesinin istatistiği           GET    İZİN VERİLDİ
 Ekip dışı sitenin istatistiği        GET    REDDEDİLDİ (401)
