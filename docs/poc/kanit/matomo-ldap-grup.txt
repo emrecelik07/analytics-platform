@@ -1,0 +1,14 @@
+# Grup üyeliği değişince yetki: ekleme ve geri alma (2026-12-08)
+== 1) analitik.okur, GG-Analitik-Admin grubuna ekleniyor
+GG-Analitik-Admin: analitik.okur analitik.admin
+GG-Analitik-Okur:  analitik.okur
+superuser: analitik.okur -> {"result":"success","message":"ok"}
+superuser: analitik.admin -> {"result":"success","message":"ok"}
+analitik.okur        GİRİŞ BAŞARILI   superuser=1
+== 2) analitik.okur, GG-Analitik-Admin grubundan çıkarılıyor
+GG-Analitik-Admin: analitik.admin
+GG-Analitik-Okur:  analitik.okur
+superuser geri alındı: analitik.okur -> {"result":"success","message":"ok"}
+superuser: analitik.admin -> {"result":"success","message":"ok"}
+view (tüm siteler): analitik.okur -> {"result":"success","message":"ok"}
+analitik.okur        GİRİŞ BAŞARILI   superuser=0

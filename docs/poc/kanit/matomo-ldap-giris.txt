@@ -1,0 +1,5 @@
+# make matomo-ldap-test (2026-12-08)
+analitik.admin       GİRİŞ BAŞARILI   superuser=1
+analitik.okur        GİRİŞ BAŞARILI   superuser=0
+analitik.yetkisiz    GİRİŞ REDDEDİLDİ
+analitik.okur        GİRİŞ REDDEDİLDİ
