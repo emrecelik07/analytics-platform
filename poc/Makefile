@@ -11,7 +11,7 @@ ENV_FILES = ldap/.env matomo/.env umami/.env
 PLAYWRIGHT = docker run --rm --network analytics-poc -e PYTHONDONTWRITEBYTECODE=1 	-v "$(CURDIR)/tarayici:/work:ro" -v "$(CURDIR)/../docs/poc/img:/img" -w /work 	--env-file matomo/.env --env-file umami/.env poc-tarayici:1.65.3
 ZIYARETCI ?= 30
 
-.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \n        setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test
+.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \n        setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test konum-test tekil-test saklama-test umami-veri-sil
 
 help:
 	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
@@ -28,6 +28,10 @@ help:
 	@echo "make archive            - Matomo raporlarini hemen hesaplar"
 	@echo "make olcum ETIKET=bosta - CPU/RAM ve veritabani boyutu (docs/poc/kanit/olcum-ETIKET.txt)"
 	@echo "make gizlilik-test      - DNT, GPC, opt-out ve URL parametresi testleri"
+	@echo "make konum-test         - bilinen genel IP'lerle konum ve IP maskeleme testi"
+	@echo "make tekil-test         - cerezsiz modda hafta/ay tekil ziyaretci sayimi (bir kez)"
+	@echo "make saklama-test       - saklama suresi/otomatik silme testi (tekil-test sonrasi)"
+	@echo "make umami-veri-sil GUN=180 - Umami'de GUN gunden eski veriyi siler"
 	@echo "make down       - durdurur (veri kalir)"
 	@echo "make logs       - son loglar"
 	@echo "make ps         - container durumu"
@@ -88,6 +92,19 @@ archive:
 gizlilik-test: tarayici-image
 	$(PLAYWRIGHT) python3 gizlilik-testi.py
 	bash gizlilik-db.sh
+
+konum-test:
+	bash konum-testi.sh
+
+tekil-test:
+	python3 tekil-ziyaretci-testi.py $(TEKIL_ETIKET)
+
+saklama-test:
+	bash saklama-testi.sh
+
+GUN ?= 180
+umami-veri-sil:
+	$(COMPOSE_UMAMI) exec -T db psql -U umami -d umami -v gun=$(GUN) -f - < umami/sql/eski-veri-sil.sql
 
 ETIKET ?= olcum
 olcum:
