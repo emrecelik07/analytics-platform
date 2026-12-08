@@ -57,6 +57,10 @@ console config:set \
   'General.enable_browser_archiving_triggering=0' \
   'General.browser_archiving_disabled_enforce=1'
 
+# Ters vekil arkasında gerçek istemci IP'si: X-Forwarded-For yalnız güvenilen vekillerden
+# (burada Docker ağları; üretimde F5'in adresi) kabul edilir
+console config:set   'General.proxy_client_headers=["HTTP_X_FORWARDED_FOR"]'   'General.proxy_ips=["172.16.0.0/12"]'
+
 # --- 3. API ile gizlilik ayarları -------------------------------------------
 api() { # api <Metot> [parametreler...]  (token POST gövdesinde gider)
   local method=$1; shift
@@ -82,6 +86,9 @@ api PrivacyManager.activateDoNotTrack
 echo "Ham veriyi $RETENTION_DAYS günden sonra sil:"
 api PrivacyManager.setDeleteLogsSettings enableDeleteLogs=1 "deleteLogsOlderThan=$RETENTION_DAYS" \
   "passwordConfirmation=$MATOMO_ADMIN_PASSWORD"
+
+echo "Silme görevi her gün çalışsın (varsayılan 7 günde bir; ham veri süreyi bir hafta aşabilir):"
+api PrivacyManager.setScheduleReportDeletionSettings deleteLowestInterval=1   "passwordConfirmation=$MATOMO_ADMIN_PASSWORD"
 
 echo "URL'den dışlanan parametreler:"
 api SitesManager.setGlobalQueryParamExclusion exclusionType=custom queryParamsToExclude=tc,email,token

@@ -25,6 +25,9 @@ services:
       # Dışarıya istek gitmesin
       DISABLE_TELEMETRY: "1"
       DISABLE_UPDATES: "1"
+      # X-Forwarded-For zincirinde güvenilen vekiller (üretimde F5'in adresi).
+      # Ayarsızken en soldaki, yani istemcinin yazdığı adres kullanılır.
+      TRUSTED_PROXIES: "172.16.0.0/12"
     ports:
       - "127.0.0.1:8082:3000"
     depends_on:

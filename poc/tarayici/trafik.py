@@ -1,7 +1,9 @@
 """Test sitesinde farklı cihaz/tarayıcı kimlikleriyle ziyaretler üretir.
 
 Her ziyaretçi yeni bir tarayıcı bağlamıdır (çerez/depolama paylaşılmaz). Yerelde tüm
-istekler aynı IP'den gelir; çerezsiz modda ziyaretçileri ayıran şey tarayıcı kimliğidir.
+istekler aynı IP'den gelir; bu yüzden her ziyaretçiye Türkiye'deki genel IP bloklarından
+rastgele bir adres X-Forwarded-For başlığıyla verilir (araçlar bu başlığa yalnız Docker
+ağındaki vekilden geldiğinde güvenir; üretimdeki F5 düzeninin benzeri).
 
 Kullanım: make trafik [ZIYARETCI=30]
 """
@@ -19,11 +21,12 @@ REFERRERS = [None, None, "https://www.google.com/", "https://duckduckgo.com/",
 DEVICES = ["Desktop Chrome", "Desktop Firefox", "Desktop Edge", "Desktop Safari",
            "iPhone 13", "Pixel 7", "Galaxy S9+", "iPad (gen 7)"]
 LOCALES = ["tr-TR", "tr-TR", "tr-TR", "en-US", "de-DE"]
+# Türk Telekom/TTNet blokları (konum raporu gerçekçi olsun diye)
+IP_BLOCKS = ["78.160", "78.161", "78.162", "88.224", "88.225", "88.226", "88.230"]
 
 
-def unique_user_agent(base, n):
-    # Aynı IP'den gelen ziyaretçiler, çerezsiz modda tarayıcı kimliğiyle ayrışır
-    return base.replace("Mobile", f"Mobile/{n}") if "Mobile" in base else f"{base} PoC/{n}"
+def random_ip():
+    return f"{random.choice(IP_BLOCKS)}.{random.randint(0, 255)}.{random.randint(1, 254)}"
 
 
 def main():
@@ -36,8 +39,10 @@ def main():
         for n in range(VISITORS):
             device = dict(p.devices[random.choice(DEVICES)])
             device.pop("default_browser_type", None)
-            device["user_agent"] = unique_user_agent(device["user_agent"], n)
-            context = browser.new_context(**device, locale=random.choice(LOCALES))
+            context = browser.new_context(
+                **device, locale=random.choice(LOCALES),
+                extra_http_headers={"X-Forwarded-For": random_ip()},
+            )
             page = context.new_page()
 
             def on_response(res):
