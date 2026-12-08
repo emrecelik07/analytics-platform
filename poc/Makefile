@@ -7,13 +7,17 @@ COMPOSE_UMAMI  = docker compose --project-directory umami -f umami/compose.yml
 
 ENV_FILES = ldap/.env matomo/.env umami/.env
 
-.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset
+.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test
 
 help:
 	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
 	@echo "make up         - her seyi ayaga kaldirir"
 	@echo "make up-matomo  - test sitesi + LDAP + Matomo (http://localhost:8081)"
 	@echo "make up-umami   - test sitesi + Umami (http://localhost:8082)"
+	@echo "make setup-matomo       - Matomo kurulum sihirbazi + gizlilik ayarlari"
+	@echo "make setup-matomo-ldap  - LoginLdap eklentisi + test LDAP baglantisi"
+	@echo "make matomo-ldap-sync   - LDAP grubu -> Matomo yetkisi esleme"
+	@echo "make matomo-ldap-test   - uc test kullanicisiyla giris denemesi"
 	@echo "make down       - durdurur (veri kalir)"
 	@echo "make logs       - son loglar"
 	@echo "make ps         - container durumu"
@@ -43,6 +47,18 @@ up-matomo: up-site up-ldap
 
 up-umami: env up-site
 	$(COMPOSE_UMAMI) up -d
+
+setup-matomo: up-matomo
+	bash matomo/kurulum.sh
+
+setup-matomo-ldap:
+	bash matomo/ldap.sh
+
+matomo-ldap-sync:
+	bash matomo/ldap-grup-esle.sh
+
+matomo-ldap-test:
+	bash matomo/ldap-giris-testi.sh
 
 down: env
 	$(COMPOSE_MATOMO) down
