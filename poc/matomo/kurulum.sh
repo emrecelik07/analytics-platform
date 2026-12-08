@@ -55,7 +55,8 @@ fi
 # Raporlar yalnız cron container'ında hesaplanır; panel açılınca archiving tetiklenmez
 console config:set \
   'General.enable_browser_archiving_triggering=0' \
-  'General.browser_archiving_disabled_enforce=1'
+  'General.browser_archiving_disabled_enforce=1' \
+  'General.default_language="tr"'
 
 # Ters vekil arkasında gerçek istemci IP'si: X-Forwarded-For yalnız güvenilen vekillerden
 # (burada Docker ağları; üretimde F5'in adresi) kabul edilir

@@ -8,10 +8,14 @@ COMPOSE_UMAMI  = docker compose --project-directory umami -f umami/compose.yml
 ENV_FILES = ldap/.env matomo/.env umami/.env
 
 # Tarayıcı script'leri (test trafiği, gizlilik/kesinti testleri, ekran görüntüleri)
-PLAYWRIGHT = docker run --rm --network analytics-poc -e PYTHONDONTWRITEBYTECODE=1 	-v "$(CURDIR)/tarayici:/work:ro" -v "$(CURDIR)/../docs/poc/img:/img" -w /work 	--env-file matomo/.env --env-file umami/.env poc-tarayici:1.65.3
+PLAYWRIGHT = docker run --rm --network analytics-poc -e PYTHONDONTWRITEBYTECODE=1 \
+	-v "$(CURDIR)/tarayici:/work:ro" -v "$(CURDIR)/../docs/poc/img:/img" -w /work \
+	--env-file matomo/.env --env-file umami/.env --env-file ldap/.env poc-tarayici:1.65.3
 ZIYARETCI ?= 30
 
-.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \n        setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \n        setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test konum-test tekil-test saklama-test umami-veri-sil kesinti-test kesinti-olc
+.PHONY: help env network up up-site up-ldap up-matomo up-umami down logs stats ps reset \
+	setup-matomo setup-matomo-ldap matomo-ldap-sync matomo-ldap-test \
+	setup-umami umami-yetki-test trafik archive tarayici-image olcum gizlilik-test konum-test tekil-test saklama-test umami-veri-sil kesinti-test kesinti-olc ekran
 
 help:
 	@echo "make env        - .env dosyalarini rastgele parolalarla uretir (varsa dokunmaz)"
@@ -33,6 +37,7 @@ help:
 	@echo "make saklama-test       - saklama suresi/otomatik silme testi (tekil-test sonrasi)"
 	@echo "make umami-veri-sil GUN=180 - Umami'de GUN gunden eski veriyi siler"
 	@echo "make kesinti-test       - analitik kapali/donmusken test sitesinin acilisi"
+	@echo "make ekran [EKRAN=matomo|umami] - rapor ekran goruntuleri (docs/poc/img)"
 	@echo "make down       - durdurur (veri kalir)"
 	@echo "make logs       - son loglar"
 	@echo "make ps         - container durumu"
@@ -112,6 +117,9 @@ kesinti-test: tarayici-image
 
 kesinti-olc:
 	$(PLAYWRIGHT) python3 kesinti-testi.py "$(DURUM)"
+
+ekran: tarayici-image
+	$(PLAYWRIGHT) python3 ekran.py $(EKRAN)
 
 ETIKET ?= olcum
 olcum:
