@@ -48,7 +48,8 @@ services:
       - -c
       - |
         while true; do
-          if [ -f /var/www/html/config/config.ini.php ]; then
+          # yalnız kurulum tamamlandıysa
+          if grep -qs '^\[database\]' /var/www/html/config/config.ini.php; then
             php /var/www/html/console core:archive --url=http://localhost:8081/
           fi
           sleep "$${ARCHIVE_INTERVAL:-300}"
