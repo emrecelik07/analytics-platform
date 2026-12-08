@@ -1,0 +1,35 @@
+# make kesinti-test (2026-12-08)
+
+## Önce: tracker'lar DOMContentLoaded'da (defer) async ekleniyordu — 3 tekrar, eski sayaç
+[1-normal] 12 sayfa açılışı
+  İçerik görünür (DCL)     : medyan     19 ms, en çok     25 ms
+  load olayı               : medyan     42 ms, en çok     52 ms
+  Sayfa JavaScript hatası  : 0
+  Başarısız analitik isteği: 0
+[2-analitik-durduruldu (baglanti reddediliyor)] 12 sayfa açılışı
+  İçerik görünür (DCL)     : medyan     20 ms, en çok     40 ms
+  load olayı               : medyan   1172 ms, en çok   1343 ms
+  Sayfa JavaScript hatası  : 0
+  Başarısız analitik isteği: 24
+[3-analitik-donduruldu (baglanti var, yanit yok)] 12 sayfa açılışı
+  İçerik görünür (DCL)     : medyan     20 ms, en çok     23 ms
+  load olayı               : -   (12/12 açılışta 20 sn içinde gelmedi)
+  Sayfa JavaScript hatası  : 0
+  Başarısız analitik isteği: 12
+
+## Sonra: tracker'lar window load olayından sonra async ekleniyor (test-site/html/tracker.js) — 5 tekrar
+[1-normal] 20 sayfa açılışı
+  İçerik görünür (DCL)     : medyan     21 ms, en çok     56 ms
+  load olayı               : medyan     22 ms, en çok     56 ms
+  Sayfa JavaScript hatası  : 0
+  Analitik istekleri       : 80 tamam, 0 başarısız, 0 cevapsız (2 sn sonra)
+[2-analitik-durduruldu (baglanti reddediliyor)] 20 sayfa açılışı
+  İçerik görünür (DCL)     : medyan     22 ms, en çok     48 ms
+  load olayı               : medyan     23 ms, en çok     50 ms
+  Sayfa JavaScript hatası  : 0
+  Analitik istekleri       : 0 tamam, 40 başarısız, 0 cevapsız (2 sn sonra)
+[3-analitik-donduruldu (baglanti var, yanit yok)] 20 sayfa açılışı
+  İçerik görünür (DCL)     : medyan     23 ms, en çok     31 ms
+  load olayı               : medyan     24 ms, en çok     32 ms
+  Sayfa JavaScript hatası  : 0
+  Analitik istekleri       : 0 tamam, 20 başarısız, 20 cevapsız (2 sn sonra)
