@@ -1,0 +1,20 @@
+# make disa-aktarim-test (2026-12-08, temiz kurulum + 60 ziyaretçilik test trafiği)
+########## MATOMO (MariaDB) ##########
+döküm + geri yükleme: 0.84 sn
+döküm boyutu (sıkıştırmasız): 509K
+tablo: 40, satır sayısı farklı tablo: 0
+Örnek tablolar (kaynak / geri yüklenen):
+  matomo_log_visit                 68 / 68
+  matomo_log_link_visit_action     224 / 224
+  matomo_site                      2 / 2
+  matomo_user                      4 / 4
+
+########## UMAMI (PostgreSQL) ##########
+döküm + geri yükleme: 0.40 sn
+döküm boyutu (sıkıştırmasız): 126K
+tablo: 30, satır sayısı farklı tablo: 0
+Örnek tablolar (kaynak / geri yüklenen):
+  website_event                    215 / 215
+  session                          63 / 63
+  website                          3 / 3
+  team                             1 / 1

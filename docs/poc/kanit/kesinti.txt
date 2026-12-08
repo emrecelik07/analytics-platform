@@ -17,19 +17,19 @@
   Sayfa JavaScript hatası  : 0
   Başarısız analitik isteği: 12
 
-## Sonra: tracker'lar window load olayından sonra async ekleniyor (test-site/html/tracker.js) — 5 tekrar
+## Sonra: tracker'lar window load olayından sonra async ekleniyor (test-site/html/tracker.js) — 5 tekrar, temiz kurulum
 [1-normal] 20 sayfa açılışı
-  İçerik görünür (DCL)     : medyan     21 ms, en çok     56 ms
-  load olayı               : medyan     22 ms, en çok     56 ms
+  İçerik görünür (DCL)     : medyan     18 ms, en çok     35 ms
+  load olayı               : medyan     20 ms, en çok     36 ms
   Sayfa JavaScript hatası  : 0
   Analitik istekleri       : 80 tamam, 0 başarısız, 0 cevapsız (2 sn sonra)
 [2-analitik-durduruldu (baglanti reddediliyor)] 20 sayfa açılışı
-  İçerik görünür (DCL)     : medyan     22 ms, en çok     48 ms
-  load olayı               : medyan     23 ms, en çok     50 ms
+  İçerik görünür (DCL)     : medyan     18 ms, en çok     48 ms
+  load olayı               : medyan     19 ms, en çok     49 ms
   Sayfa JavaScript hatası  : 0
   Analitik istekleri       : 0 tamam, 40 başarısız, 0 cevapsız (2 sn sonra)
 [3-analitik-donduruldu (baglanti var, yanit yok)] 20 sayfa açılışı
-  İçerik görünür (DCL)     : medyan     23 ms, en çok     31 ms
-  load olayı               : medyan     24 ms, en çok     32 ms
+  İçerik görünür (DCL)     : medyan     17 ms, en çok     28 ms
+  load olayı               : medyan     18 ms, en çok     29 ms
   Sayfa JavaScript hatası  : 0
   Analitik istekleri       : 0 tamam, 20 başarısız, 20 cevapsız (2 sn sonra)

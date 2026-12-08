@@ -1,4 +1,4 @@
-# make gizlilik-test (2026-12-08)
+# make gizlilik-test (2026-12-08, temiz kurulum)
 Normal ziyaret                                                 Matomo: 2 istek   Umami: 2 istek
 DNT açık (navigator.doNotTrack=1 + DNT başlığı)                Matomo: 0 istek   Umami: 0 istek
 GPC açık (navigator.globalPrivacyControl + Sec-GPC başlığı)    Matomo: 0 istek   Umami: 0 istek
@@ -27,8 +27,8 @@ Tarayıcının araçlara gönderdiği adres:
 ## Umami: kaydedilen basvuru.html adresleri
    url_path    |    url_query    
 ---------------+-----------------
- /basvuru.html | 
  /basvuru.html | kaynak=anasayfa
+ /basvuru.html | 
 (2 rows)
 
 ## Kişisel parametre içeren kayıt sayısı (0 olmalı)

@@ -1,0 +1,29 @@
+# Ölçüm: trafik-sonrasi (2026-12-08 21:56:41 +03)
+# Docker VM: 2 CPU, 4108054528 bayt RAM
+
+## docker stats --no-stream
+NAME                  CPU %     MEM USAGE / LIMIT
+poc-umami-umami-1     2.15%     248.3MiB / 3.826GiB
+poc-umami-db-1        0.00%     46.18MiB / 3.826GiB
+poc-matomo-cron-1     0.00%     8.02MiB / 3.826GiB
+poc-matomo-matomo-1   0.00%     276.8MiB / 3.826GiB
+poc-matomo-db-1       0.01%     108.4MiB / 3.826GiB
+
+## Matomo veritabanı (MariaDB)
++-----------+--------------+
+| toplam_mb | tablo_sayisi |
++-----------+--------------+
+|      1.44 |           38 |
++-----------+--------------+
++---------+-------+------------+
+| ziyaret | eylem | archive_kb |
++---------+-------+------------+
+|      60 |   212 |        288 |
++---------+-------+------------+
+
+## Umami veritabanı (PostgreSQL)
+ toplam  | oturum | olay 
+---------+--------+------
+ 9974 kB |     60 |  212
+(1 row)
+
