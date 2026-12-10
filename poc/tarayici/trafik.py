@@ -5,8 +5,12 @@ istekler aynı IP'den gelir; bu yüzden her ziyaretçiye Türkiye'deki genel IP 
 rastgele bir adres X-Forwarded-For başlığıyla verilir (araçlar bu başlığa yalnız Docker
 ağındaki vekilden geldiğinde güvenir; üretimdeki F5 düzeninin benzeri).
 
-Kullanım: make trafik [ZIYARETCI=30]
+Her çalıştırma yeni ziyaretçiler üretir. TOHUM verilirse aynı ziyaretçiler (IP, cihaz, dil)
+tekrar üretilir; "geri dönen ziyaretçi" denemek için kullanılabilir.
+
+Kullanım: make trafik [ZIYARETCI=30] [TOHUM=7]
 """
+import os
 import random
 import sys
 
@@ -30,7 +34,8 @@ def random_ip():
 
 
 def main():
-    random.seed(7)
+    seed = os.environ.get("TOHUM")
+    random.seed(int(seed) if seed else None)
     start_forwarders()
     sent = {"matomo": 0, "umami": 0, "hata": 0}
 

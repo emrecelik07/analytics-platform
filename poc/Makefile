@@ -8,7 +8,7 @@ COMPOSE_UMAMI  = docker compose --project-directory umami -f umami/compose.yml
 ENV_FILES = ldap/.env matomo/.env umami/.env
 
 # Tarayıcı script'leri (test trafiği, gizlilik/kesinti testleri, ekran görüntüleri)
-PLAYWRIGHT = docker run --rm --network analytics-poc -e PYTHONDONTWRITEBYTECODE=1 \
+PLAYWRIGHT = docker run --rm --network analytics-poc -e PYTHONDONTWRITEBYTECODE=1 -e TOHUM="$(TOHUM)" \
 	-v "$(CURDIR)/tarayici:/work:ro" -v "$(CURDIR)/../docs/poc/img:/img" -w /work \
 	--env-file matomo/.env --env-file umami/.env --env-file ldap/.env poc-tarayici:1.65.3
 ZIYARETCI ?= 30
@@ -29,7 +29,7 @@ help:
 	@echo "make matomo-ldap-grup-test - grup uyeligi degisince yetkinin degistigini gosterir"
 	@echo "make setup-umami        - Umami admin parolasi, test ekibi, siteler, okur kullanicisi"
 	@echo "make umami-yetki-test   - okur kullanicisinin yetki sinirlari"
-	@echo "make trafik [ZIYARETCI=30] - test sitesinde gercek tarayiciyla ziyaret uretir"
+	@echo "make trafik [ZIYARETCI=30] [TOHUM=7] - gercek tarayiciyla ziyaret uretir (TOHUM: ayni ziyaretcileri tekrarla)"
 	@echo "make archive            - Matomo raporlarini hemen hesaplar"
 	@echo "make olcum ETIKET=bosta - CPU/RAM ve veritabani boyutu (docs/poc/kanit/olcum-ETIKET.txt)"
 	@echo "make gizlilik-test      - DNT, GPC, opt-out ve URL parametresi testleri"

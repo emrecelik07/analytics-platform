@@ -71,7 +71,7 @@ Test LDAP kullanıcıları:
 
 ```bash
 make olcum ETIKET=bosta          # boşta CPU/RAM ve veritabanı boyutu
-make trafik ZIYARETCI=60         # gerçek tarayıcıyla (Playwright) ziyaretler; ilk seferde image derlenir
+make trafik ZIYARETCI=60         # gerçek tarayıcıyla (Playwright) yeni ziyaretçiler; ilk seferde image derlenir
 make olcum ETIKET=trafik-sonrasi
 make archive                     # Matomo raporlarını hemen hesapla (cron 5 dakikada bir zaten yapar)
 ```
@@ -79,6 +79,10 @@ make archive                     # Matomo raporlarını hemen hesapla (cron 5 da
 `make trafik` her ziyaretçiye rastgele bir Türk Telekom IP'si (X-Forwarded-For) verir; ikisi de bu
 başlığı yalnız Docker ağından gelen isteklerde kabul edecek şekilde ayarlıdır. Bu olmadan yerelde
 bütün ziyaretler aynı IP'den gelir ve konum raporu boş kalır.
+
+Her çalıştırma yeni ziyaretçiler üretir. `make trafik TOHUM=7` aynı ziyaretçileri (IP, cihaz, dil)
+tekrar üretir: Umami aynı ay içinde bunları geri dönen ziyaretçi sayar, Matomo ise ertesi gün yeni
+ziyaretçi sayar (çerezsiz modda günlük değişen parmak izi; bkz. `docs/poc/matomo.md`).
 
 Ölçüm çıktıları `docs/poc/kanit/` altına yazılır.
 
