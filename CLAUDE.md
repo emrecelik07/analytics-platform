@@ -21,31 +21,32 @@ Hedef mimari ve yol haritası şemaları: `docs/sekiller/`. Özet: analitik uygu
 ## Mevcut durum (2026-12-15)
 
 - **Faz 1 tamam.** Masa başı değerlendirme + Matomo ve Umami PoC'si: `docs/adr/0001-arac-secimi.md`, `docs/poc/matomo.md`, `docs/poc/umami.md`. PoC ortamı `poc/` klasöründe ve **referans olarak duruyor**; ayar script'leri (`poc/matomo/kurulum.sh`, `poc/umami/kurulum.py`) Faz 2–3'te kaynak olarak kullanılır. `poc/` altında yeni iş yapma.
-- **Araç kararı (Kapı 1) henüz yok.** Ekip önerisi Matomo. Karar gelene kadar yalnız araçtan bağımsız işler yapılır (aşağıda).
-- **Bitbucket reposu açıldı**; yerel repo henüz oraya taşınmadı (bkz. `docs/yapilacaklar.md`).
+- **Ekip kararı (2026-12-15): Matomo ile ilerleniyor.** Resmi araç kararı (Kapı 1) BİDB yöneticisinde bekliyor; ADR-0001'in "Karar" bölümüne dokunulmaz. Faz 2–3 Matomo'ya göre yazılır; Umami PoC'si yalnız referans.
+- **Repo:** gizli GitHub reposunda devam ediliyor; Bitbucket'a taşıma ertelendi (bkz. `docs/yapilacaklar.md`).
+- **Açık kararlar:** Matomo 5.x mi 6.x mi; sahte veritabanı MariaDB mi MySQL mi (DBA'nın cevabına göre).
 
 ### BİDB'nin kararları (2026-12-15)
 
 - F5 ve gerçek sunucu bu aşamada yok. Her şey yerelde Docker'da. Ansible kurulumu yerelde, **Docker içindeki boş bir Ubuntu 24.04**'e denenir.
 - Staging/prod kurulumunu büyük ihtimalle BİDB yapacak. Playbook ve `docs/kurulum.md`, ekibi tanımayan biri tarafından tek başına çalıştırılabilmeli. İstenirse geçici bir test sunucusu verilebilir.
 - AD/LDAP **son aşamaya ertelendi**; yerelde normal (yerel kullanıcı) girişi kullanılır. PoC'deki LDAP çalışması ileride kullanılmak üzere duruyor.
-- Henüz cevap yok: araç kararı, `devops-infra` okuma erişimi, Bitbucket Pipelines.
+- Henüz cevap yok: araç kararının resmi onayı, `devops-infra` okuma erişimi, Bitbucket Pipelines.
 
 ## Geliştirme ortamı
 
 - Windows + Docker Desktop (WSL2 backend), 32 GB RAM. Komutlar **WSL2 içindeki Ubuntu'da** çalıştırılır (`make`, Ansible orada).
 - Ansible Windows'ta doğrudan çalışmaz; WSL2 Ubuntu'ya kurulur (`pipx install ansible-core` ya da `pip`). Gerekirse kurulum adımını kullanıcıya söyle; sistem ayarlarını kendin değiştirme.
 
-## Şimdiki görev: araçtan bağımsız Faz 3 hazırlığı
+## Şimdiki görev: Faz 3 hazırlığı (Matomo)
 
-Ayrıntılı liste ve öncelik: `docs/yapilacaklar.md`. Bu görevde araca özgü hiçbir şey yazma.
+Ayrıntılı liste ve öncelik: `docs/yapilacaklar.md`. Önce role'ün araçtan bağımsız kısmı yazılır; Matomo'ya özgü kısım role'de tek yerde (`tasks/app.yml` + `templates/`) durur.
 
-### 1. Ansible test hedefi (`ansible/test-hedef/`)
+### 1. Ansible test hedefi (`ansible/test-target/`)
 
 - Ubuntu 24.04 tabanlı bir container: systemd + OpenSSH sunucusu, `--privileged` (role bu makineye Docker Engine kuracak; container içinde Docker çalışabilmeli). Yaygın bir seçenek, Ansible role testleri için hazırlanmış systemd'li Ubuntu 24.04 image'larıdır; kullanmadan önce bakımını ve etiketini kontrol et, sürümü sabitle.
 - Ansible bu makineye **SSH ile** bağlanır (gerçek sunucudaki gibi), `docker` connection eklentisiyle değil. Test için bir SSH anahtar çifti üretilir; özel anahtar repoya girmez.
-- Ayrı bir "sahte DBA" veritabanı container'ı; playbook onu kurmaz, yalnız bağlantı bilgisini değişkenden alır. Motor araç kararına bağlı, şimdilik compose dosyasında iki seçenek de profil olarak hazırlanabilir.
-- `make` hedefleri: `hedef-up`, `hedef-down`, `hedef-reset` (sıfırdan boş makine), `hedef-ssh`.
+- Ayrı bir "sahte DBA" veritabanı container'ı; playbook onu kurmaz, yalnız bağlantı bilgisini değişkenden alır. Motor MariaDB ya da MySQL (Matomo yalnız bunları destekler); hangisi olacağı DBA'nın cevabına bağlı.
+- `make` hedefleri: `target-up`, `target-down`, `target-reset` (sıfırdan boş makine), `target-ssh`.
 
 ### 2. Ansible iskeleti (`devops-infra` düzeninde)
 
@@ -76,13 +77,18 @@ ansible/
 
 ### Kabul kriteri
 
-`make hedef-reset` ile boş makine açılır; `ansible-playbook -i inventories/local playbooks/site.yml` tek komutla Docker'ı ve nginx'i kurar; ikinci çalıştırma `changed=0`; lint temiz; kullanılan komutlar `docs/kurulum.md` taslağına yazılmış.
+`make target-reset` ile boş makine açılır; `ansible-playbook -i inventories/local playbooks/site.yml` tek komutla Docker'ı ve nginx'i kurar; ikinci çalıştırma `changed=0`; lint temiz; kullanılan komutlar `docs/kurulum.md` taslağına yazılmış.
 
 ## Çalışma şekli
 
 - Kullanıcı Docker ve Linux biliyor, Ansible'ı yeni öğreniyor. Ansible kavramlarını (inventory, playbook, role, task, handler, idempotency, vault) ilk geçtikleri yerde kısaca açıkla.
 - Her adımdan sonra ne yaptığını ve kullanıcının neyi kontrol etmesi gerektiğini kısa yaz.
-- Küçük, anlamlı commit'ler; mesajlar Türkçe. Yeni iş `main`'e değil branch'e (ör. `faz-3-iskelet`).
+- Küçük, anlamlı commit'ler. Mesaj: İngilizce önek + Türkçe açıklama (ör. `docs: Matomo ile devam kararı eklendi`, `feat: ...`, `fix: ...`).
+- Yeni iş `main`'e değil branch'e. Branch adları İngilizce ve önekli (ör. `feature/matomo-implementation`, `docs/matomo-decision`).
+- İsimlendirme: branch, yeni klasör/dosya, `make` komutları ve değişkenler İngilizce; `docs/` içindeki belge adları ve mevcut dosyalar Türkçe kalır; açıklamalar ve belgeler Türkçe.
+- Commit'ler kullanıcının git kimliğiyle atılır; commit'e ortak yazar satırı (`Co-Authored-By`) ya da Claude'a ait başka bir iz eklenmez. Her commit'ten önce fark ve mesaj kullanıcıya gösterilir, onay alınır.
+- Karar gerektiren her noktada kullanıcıya sorulur; varsayımla ilerlenmez.
+- Kullanıcıyla yazışırken kısaltmalar (BİDB, DBA, AD, VM vb.) açık adlarıyla yazılır.
 - Emin olmadığın bir ürün özelliğini varsayma; resmi belgeye bak ve linkini ilgili belgeye yaz.
 - Gerçek bir sunucuya, AD'ye ya da kurum sistemine bağlanma; her şey yerel test ortamında.
 

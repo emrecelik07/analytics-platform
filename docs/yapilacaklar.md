@@ -5,8 +5,8 @@ Son güncelleme: 2026-12-15. Bu dosya ekip içi devir notudur: nerede kaldık, s
 ## Nerede kaldık
 
 - **Faz 1 tamam:** Beş aday masa başında karşılaştırıldı, Matomo ve Umami yerelde PoC ile denendi. Sonuçlar ve kanıtlar `docs/adr/0001-arac-secimi.md`, `docs/poc/matomo.md`, `docs/poc/umami.md` dosyalarında. PoC ortamı `poc/` klasöründe (`poc/README.md`).
-- **Bitbucket reposu açıldı.** Yerel repo şu an kişisel bir GitHub reposuna bağlı; Bitbucket'a taşınmadı.
-- **Araç kararı (Kapı 1) henüz verilmedi.** Ekibin önerisi Matomo (gerekçe aşağıda).
+- **Ekip kararı (2026-12-15): Matomo ile ilerleniyor.** Resmi araç kararı (Kapı 1) hâlâ BİDB yöneticisinde; ADR-0001'in "Karar" bölümü o karar gelince doldurulur. Gerekçe aşağıda.
+- **Repo:** Çalışma şimdilik gizli GitHub reposunda sürüyor. Bitbucket reposu açıldı ama taşıma ertelendi.
 
 ## BİDB'nin cevapları (2026-12-15)
 
@@ -19,7 +19,19 @@ Son güncelleme: 2026-12-15. Bu dosya ekip içi devir notudur: nerede kaldık, s
 | Fark ettiğimiz noktalar (tekil ziyaretçi, IP/konum, GeoIP) | "Zaman içinde kurup görelim" | PoC'de zaten denendi; sonuçlar `docs/poc/` içinde |
 | Şemalar | WhatsApp'tan gönderildi | `docs/sekiller/` içinde |
 
-**Cevapsız kalanlar:** araç kararı, `devops-infra` reposuna okuma erişimi, Bitbucket Pipelines (CI).
+**Cevapsız kalanlar:** araç kararının resmi onayı, `devops-infra` reposuna okuma erişimi, Bitbucket Pipelines (CI).
+
+## Ekip kararları (2026-12-15)
+
+| Konu | Karar |
+| --- | --- |
+| Araç | Matomo ile ilerlenir; resmi onay (Kapı 1) BİDB'de bekliyor. Umami PoC'si yalnız referans |
+| Repo | Şimdilik gizli GitHub reposu; Bitbucket'a taşıma ertelendi |
+| İsimlendirme | Branch, yeni klasör/dosya, `make` komutları ve değişkenler İngilizce. `docs/` içindeki belge adları (`kurulum.md` gibi) ve mevcut dosyalar Türkçe kalır. Açıklamalar ve belgeler Türkçe |
+| Branch | İngilizce ve önekli: `feature/...`, `docs/...` (ör. `feature/matomo-implementation`) |
+| Commit mesajı | İngilizce önek + Türkçe açıklama (ör. `docs: Matomo ile devam kararı eklendi`) |
+
+**Açık kararlar:** Matomo 5.x mi 6.x mi; sahte veritabanı sunucusu MariaDB mi MySQL mi (DBA'nın kullandığı motora göre).
 
 ## Araç kararı neden gerekli?
 
@@ -37,20 +49,22 @@ Uygulanacak yol:
 
 ### Hemen (bugün–yarın)
 
-- [ ] **Repo:** GitHub reposu herkese açıksa gizliye al (kurum mimarisi ve AD grup adları var). Bitbucket'ı `origin` yap, `faz-1-poc` branch'ini gönder, `main`'e PR aç. Bitbucket reposu boşsa ilk gönderimin nasıl yapılacağını hocaya sor.
+- [x] **Repo gizliliği:** GitHub reposu gizli (2026-12-15'te kontrol edildi).
+- [ ] **Bitbucket'a taşıma (ertelendi):** şimdilik GitHub'da devam ediliyor. Taşıma zamanı gelince Bitbucket'ı `origin` yap, branch'i gönder, `main`'e PR aç. Bitbucket reposu boşsa ilk gönderimin nasıl yapılacağını hocaya sor.
   ```bash
   git remote rename origin github
   git remote add origin <bitbucket-repo-adresi>
   git checkout -b faz-1-poc
   git push -u origin faz-1-poc
   ```
-- [ ] **Hocaya mesaj:** araç kararı (Kapı 1), `devops-infra` okuma erişimi, Pipelines. Karar için son tarih ve Faz 2–3 için tahmini teslim tarihi de yazılsın.
+- [ ] **Hocaya mesaj:** ekibin Matomo ile ilerlediği ve belli bir tarihe kadar aksi görüş beklendiği (Kapı 1), `devops-infra` okuma erişimi, Pipelines, DBA'nın kullandığı veritabanı motoru (MySQL mi MariaDB mi). Faz 2–3 için tahmini teslim tarihi de yazılsın.
+- [ ] **Uygulama listesi:** alan adı, sahibi, teknoloji (PHP/.NET/Java/Angular). Bilgiler geldikçe eklenecek.
 
-### Karar beklerken (araçtan bağımsız)
+### Sıradaki işler (önce araçtan bağımsız kısım)
 
 **Altyapı (Faz 3 hazırlığı)**
-- [ ] **Ansible test hedefi:** Docker'da Ubuntu 24.04 çalıştıran bir "sahte VM". Systemd ve SSH açık, `--privileged` (role bu makinenin içine Docker kuracak, yani container içinde Docker çalışabilmeli). Ansible ona gerçek sunucu gibi SSH ile bağlanır. Yeri: `ansible/test-hedef/`.
-- [ ] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor araç kararına bağlı.
+- [ ] **Ansible test hedefi:** Docker'da Ubuntu 24.04 çalıştıran bir "sahte VM". Systemd ve SSH açık, `--privileged` (role bu makinenin içine Docker kuracak, yani container içinde Docker çalışabilmeli). Ansible ona gerçek sunucu gibi SSH ile bağlanır. Yeri: `ansible/test-target/`.
+- [ ] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor MariaDB ya da MySQL (Matomo yalnız bunları destekler); hangisi olacağı DBA'nın cevabına bağlı.
 - [ ] **Ansible iskeleti** (`devops-infra` düzeninde): `ansible/ansible.cfg`, `inventories/{local,staging,prod}/` (`hosts.yml`, `group_vars/all/{main.yml,vault.yml.example}`), `playbooks/site.yml`, `roles/analytics/{defaults,handlers,tasks,templates}`.
 - [ ] **Role'ün araçtan bağımsız görevleri:** Docker Engine + compose eklentisi, dizinler, nginx reverse proxy (şemada VM içinde uygulamanın önünde), log rotasyonu.
 - [ ] **Lint:** `ansible-lint` + `yamllint` yerelde temiz. Pipelines cevabına göre CI'a bağlanır.
@@ -60,14 +74,14 @@ Uygulanacak yol:
 - [ ] **`docs/entegrasyon.md` taslağı:** Angular (SPA'da route değişiminde sayfa görüntüleme), PHP (Symfony/CodeIgniter), .NET, Java için kopyala-yapıştır örnekler. Sunucu tarafından analitiğe istek atılmaz.
 - [ ] **`docs/kvkk.md` taslağı:** Uygulanan teknik ayarlar ve gerekçeleri; çerez bannerı / açık rıza gerekir mi (KVKK Kurulu çerez rehberi, kaynaklarıyla); ham veri saklama süresi önerisi (PoC'de 180 gün kullanıldı); aydınlatma metni ve çerez politikasına eklenecek metin taslağı.
 
-### Karar çıktıktan sonra
+### Sonraki işler (Matomo)
 
 **Faz 2: yerel Compose (`docker/analytics/`)**
 - [ ] `compose.yml`: nginx + uygulama + zamanlanmış işler; sürümler sabit; veritabanı dışarıda (adres değişkenle).
 - [ ] `.env.example`, `make up / down / logs / reset`. Secret'lar repoya girmez.
 - [ ] İlk kurulum ve KVKK ayarlarının otomasyonu (PoC script'lerinden: `poc/matomo/kurulum.sh` ya da `poc/umami/kurulum.py`).
-- [ ] Matomo seçilirse: 5.x mi 6.x mi; `enable_internet_features = 0` (GeoIP dosyası ve eklenti zip'i sürümü sabit dağıtılır); ziyaret günlüğünü okurlara kapatma; rapor gecikmesi ayarı (`time_before_today_archive_considered_outdated` + cron aralığı); ücretli eklenti tanıtımlarını gizleme; yerel kullanıcı girişi.
-- [ ] Umami seçilirse: eski veri silme işi + aylık özet kararı (raporlar silinmesin diye); `PRIVATE_MODE`; `TRUSTED_PROXIES`; opt-out düğmesi.
+- [ ] Matomo: 5.x mi 6.x mi; `enable_internet_features = 0` (GeoIP dosyası ve eklenti zip'i sürümü sabit dağıtılır); ziyaret günlüğünü okurlara kapatma; rapor gecikmesi ayarı (`time_before_today_archive_considered_outdated` + cron aralığı); ücretli eklenti tanıtımlarını gizleme; yerel kullanıcı girişi.
+- [ ] (Resmi karar Umami çıkarsa) Umami: eski veri silme işi + aylık özet kararı (raporlar silinmesin diye); `PRIVATE_MODE`; `TRUSTED_PROXIES`; opt-out düğmesi.
 
 **Faz 3: Ansible**
 - [ ] Araca özgü görevler: `env.j2`, compose şablonu, ilk kurulum/ayarlar, zamanlanmış işler, sağlık kontrolü.
@@ -85,7 +99,7 @@ Uygulanacak yol:
 
 ## BİDB'de olanlar
 
-- [ ] Araç kararı (Kapı 1)
+- [ ] Araç kararının resmi onayı (Kapı 1); ekip Matomo ile ilerliyor
 - [ ] `devops-infra` reposuna okuma erişimi
 - [ ] Bitbucket Pipelines cevabı; `main` korumalıysa PR onayı
 - [ ] (İsteğe bağlı) geçici test sunucusu
