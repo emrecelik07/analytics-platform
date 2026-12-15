@@ -1,0 +1,5 @@
+---
+# ansible-lint ayarları. Çalıştırma: make lint
+profile: production
+exclude_paths:
+  - test-target/

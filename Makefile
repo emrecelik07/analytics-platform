@@ -14,8 +14,20 @@ export TARGET_SSH_USER TARGET_SSH_PORT TARGET_HTTP_PORT
 TARGET_SSH_OPTS  := -i $(TARGET_SSH_KEY) -p $(TARGET_SSH_PORT) -o StrictHostKeyChecking=no \
                     -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR
 
+# --- Ansible ---------------------------------------------------------------------------------
+ANSIBLE_DIR  := ansible
+# Ansible ayrı bir Python sanal ortamına kurulur (sistem Python'una dokunulmaz)
+ANSIBLE_VENV ?= $(HOME)/.venvs/analytics-platform
+ANSIBLE_RUN  := cd $(ANSIBLE_DIR) && export PATH="$(ANSIBLE_VENV)/bin:$$PATH" &&
+# Repo Windows diskindeyse Ansible çalışma klasöründeki ansible.cfg'yi yok sayar; yolu açıkça verilir
+export ANSIBLE_CONFIG := $(CURDIR)/$(ANSIBLE_DIR)/ansible.cfg
+# Ansible'ın kendi klasörü (koleksiyonlar, ansible-lint önbelleği) de projeye ait sanal ortamın içinde
+# durur; başka projelerle çakışmaz
+export ANSIBLE_HOME := $(ANSIBLE_VENV)/ansible-home
+
 .DEFAULT_GOAL := help
-.PHONY: help target-up target-down target-reset target-ssh target-ps target-logs
+.PHONY: help target-up target-down target-reset target-ssh target-ps target-logs \
+	ansible-setup ansible-check lint deploy-local
 
 help:
 	@echo "make target-up     - test makinesini (bos Ubuntu 24.04) ve sahte veritabanini baslatir"
@@ -24,6 +36,9 @@ help:
 	@echo "make target-ssh    - test makinesine SSH ile baglanir ($(TARGET_SSH_USER)@127.0.0.1:$(TARGET_SSH_PORT))"
 	@echo "make target-ps     - container durumu"
 	@echo "make target-logs   - son loglar"
+	@echo "make ansible-setup - Ansible ve lint araclarini sabit surumlerle kurar ($(ANSIBLE_VENV))"
+	@echo "make lint          - yamllint + ansible-lint"
+	@echo "make deploy-local  - playbook'u yerel test makinesine uygular"
 
 # Test için SSH anahtar çifti (parolasız; yalnız bu yerel test makinesi için)
 $(TARGET_SSH_KEY):
@@ -55,3 +70,32 @@ target-ps:
 
 target-logs:
 	$(TARGET_COMPOSE) logs --tail=50
+
+# --- Ansible komutları ---
+ansible-setup:
+	@python3 -c 'import ensurepip' 2>/dev/null || { echo "Once: sudo apt install python3-venv"; exit 1; }
+	@if [ ! -x $(ANSIBLE_VENV)/bin/pip ]; then \
+		if [ -e $(ANSIBLE_VENV) ]; then \
+			echo "$(ANSIBLE_VENV) var ama kullanilabilir bir sanal ortam degil."; \
+			echo "Klasoru kontrol edin ya da ANSIBLE_VENV ile baska bir yol verin (hicbir sey silinmedi)."; \
+			echo "Yarim kalmis bir kurulumsa klasoru kendiniz silip make ansible-setup komutunu tekrar calistirin."; \
+			exit 1; \
+		fi; \
+		python3 -m venv $(ANSIBLE_VENV); \
+	fi
+	$(ANSIBLE_VENV)/bin/pip install -q -r $(ANSIBLE_DIR)/requirements.txt -c $(ANSIBLE_DIR)/constraints.txt
+	$(ANSIBLE_RUN) ansible-galaxy collection install -r requirements.yml
+	$(ANSIBLE_RUN) ansible --version | head -1
+
+# Ansible kurulu değilse anlaşılır bir mesajla durur
+ansible-check:
+	@test -x $(ANSIBLE_VENV)/bin/ansible-playbook || { echo "Ansible kurulu degil. Once: make ansible-setup"; exit 1; }
+
+lint: ansible-check
+	$(ANSIBLE_RUN) yamllint . && ansible-lint
+
+# Bağlantı bilgileri Makefile'dakiyle aynı olsun diye (port vb. değiştirilmişse) komut satırından verilir
+deploy-local: ansible-check
+	$(ANSIBLE_RUN) ansible-playbook -i inventories/local playbooks/site.yml \
+		-e ansible_port=$(TARGET_SSH_PORT) -e ansible_user=$(TARGET_SSH_USER) \
+		-e ansible_ssh_private_key_file=$(TARGET_SSH_KEY)

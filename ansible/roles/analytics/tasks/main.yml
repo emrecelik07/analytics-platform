@@ -1,0 +1,14 @@
+---
+# Görev sırası. Araçtan bağımsız görevler (Docker, dizinler, nginx, log rotasyonu) sonraki adımda eklenecek.
+
+- name: Ortam adı inventory'de tanımlı ve geçerli mi
+  ansible.builtin.assert:
+    that:
+      - analytics_environment is defined
+      - analytics_environment in ['local', 'staging', 'prod']
+    fail_msg: "analytics_environment inventory'nin group_vars/all/main.yml dosyasında local, staging ya da prod olmalı"
+    quiet: true
+
+# Matomo'ya özgü görevler tek yerde durur (tasks/app.yml). İçine görev eklenince açılacak:
+# - name: Matomo'ya özgü görevler
+#   ansible.builtin.import_tasks: app.yml

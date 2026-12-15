@@ -1,0 +1,3 @@
+---
+# Yerel test ortamının değişkenleri. Role'ün varsayılanları: roles/analytics/defaults/main.yml
+analytics_environment: local

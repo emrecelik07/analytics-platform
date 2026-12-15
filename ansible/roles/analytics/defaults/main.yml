@@ -1,0 +1,6 @@
+---
+# analytics role'ünün varsayılan değişkenleri. Ortama göre değişenler inventories/<ortam>/group_vars'ta.
+# Kural: bütün değişkenler "analytics_" ile başlar.
+
+# analytics_environment (local, staging, prod) bilerek burada yok: her inventory kendisi verir,
+# unutulursa role başta durur (tasks/main.yml).

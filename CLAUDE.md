@@ -35,7 +35,7 @@ Hedef mimari ve yol haritası şemaları: `docs/sekiller/`. Özet: analitik uygu
 ## Geliştirme ortamı
 
 - Windows + Docker Desktop (WSL2 backend), 32 GB RAM. Komutlar **WSL2 içindeki Ubuntu'da** çalıştırılır (`make`, Ansible orada).
-- Ansible Windows'ta doğrudan çalışmaz; WSL2 Ubuntu'ya kurulur (`pipx install ansible-core` ya da `pip`). Gerekirse kurulum adımını kullanıcıya söyle; sistem ayarlarını kendin değiştirme.
+- Ansible Windows'ta doğrudan çalışmaz; WSL2 Ubuntu'da `make ansible-setup` ile ayrı bir Python sanal ortamına (`~/.venvs/analytics-platform`) kurulur. Sürümler `ansible/requirements.txt` + `ansible/constraints.txt` + `ansible/requirements.yml` içinde sabit. Ansible komutları `make` üzerinden çalıştırılır (repo Windows diskinde olduğu için `ANSIBLE_CONFIG` gerekir). Gerekirse `sudo apt install python3-venv` adımını kullanıcıya söyle; sistem ayarlarını kendin değiştirme.
 
 ## Şimdiki görev: Faz 3 hazırlığı (Matomo)
 
@@ -77,7 +77,7 @@ ansible/
 
 ### Kabul kriteri
 
-`make target-reset` ile boş makine açılır; `ansible-playbook -i inventories/local playbooks/site.yml` tek komutla Docker'ı ve nginx'i kurar; ikinci çalıştırma `changed=0`; lint temiz; kullanılan komutlar `docs/kurulum.md` taslağına yazılmış.
+`make target-reset` ile boş makine açılır; `make deploy-local` (`ansible-playbook -i inventories/local playbooks/site.yml`) tek komutla Docker'ı ve nginx'i kurar; ikinci çalıştırma `changed=0`; lint temiz; kullanılan komutlar `docs/kurulum.md` taslağına yazılmış.
 
 ## Çalışma şekli
 
@@ -88,6 +88,7 @@ ansible/
 - İsimlendirme: branch, yeni klasör/dosya, `make` komutları ve değişkenler İngilizce; `docs/` içindeki belge adları ve mevcut dosyalar Türkçe kalır; açıklamalar ve belgeler Türkçe.
 - Commit'ler kullanıcının git kimliğiyle atılır; commit'e ortak yazar satırı (`Co-Authored-By`) ya da Claude'a ait başka bir iz eklenmez. Her commit'ten önce fark ve mesaj kullanıcıya gösterilir, onay alınır.
 - Karar gerektiren her noktada kullanıcıya sorulur; varsayımla ilerlenmez.
+- Her adımdan sonra değişiklikler ayrı bir agent'a (alt görev) kontrol ettirilir, bulgular düzeltilir; commit ondan sonra önerilir.
 - Proje klasöründe hiçbir dosya silinmez. Tek istisna: git, commit gibi işlemler sırasında kendi geçici kilit dosyalarını kendisi temizler.
 - Kullanıcıyla yazışırken kısaltmalar (BİDB, DBA, AD, VM vb.) açık adlarıyla yazılır.
 - Emin olmadığın bir ürün özelliğini varsayma; resmi belgeye bak ve linkini ilgili belgeye yaz.
