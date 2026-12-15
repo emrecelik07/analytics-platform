@@ -1,0 +1,106 @@
+# Yapılacaklar ve durum
+
+Son güncelleme: 2026-12-15. Bu dosya ekip içi devir notudur: nerede kaldık, sırada ne var, kim neyi bekliyor.
+
+## Nerede kaldık
+
+- **Faz 1 tamam:** Beş aday masa başında karşılaştırıldı, Matomo ve Umami yerelde PoC ile denendi. Sonuçlar ve kanıtlar `docs/adr/0001-arac-secimi.md`, `docs/poc/matomo.md`, `docs/poc/umami.md` dosyalarında. PoC ortamı `poc/` klasöründe (`poc/README.md`).
+- **Bitbucket reposu açıldı.** Yerel repo şu an kişisel bir GitHub reposuna bağlı; Bitbucket'a taşınmadı.
+- **Araç kararı (Kapı 1) henüz verilmedi.** Ekibin önerisi Matomo (gerekçe aşağıda).
+
+## BİDB'nin cevapları (2026-12-15)
+
+| Soru | Cevap | Bizim için anlamı |
+| --- | --- | --- |
+| Süre ve kapsam | F5 ve sunucu kısmı atlanır. Her şey yerelde Docker'da; Ansible ile kurulum da yerelde, Docker içindeki boş bir Ubuntu 24.04'e denenir | Faz 4–6 bizde değil. Hedef: Faz 2 (Compose) + Faz 3 (Ansible) yerelde |
+| SSH erişimi | Kurulumu büyük ihtimalle hoca yapacak; istenirse dışarıda denemek için geçici sunucu verilebilir | Playbook ve `docs/kurulum.md` bizi tanımayan biri tarafından tek başına çalıştırılabilecek netlikte olmalı |
+| Bitbucket | Repo açıldı | Kod Bitbucket'a taşınacak |
+| AD/LDAP | Yerelde ve test ortamında normal (yerel kullanıcı) girişi yeterli; AD en son aşamada | LDAP işleri öncelik dışı. PoC'deki LDAP çalışması ileride kullanılır |
+| Fark ettiğimiz noktalar (tekil ziyaretçi, IP/konum, GeoIP) | "Zaman içinde kurup görelim" | PoC'de zaten denendi; sonuçlar `docs/poc/` içinde |
+| Şemalar | WhatsApp'tan gönderildi | `docs/sekiller/` içinde |
+
+**Cevapsız kalanlar:** araç kararı, `devops-infra` reposuna okuma erişimi, Bitbucket Pipelines (CI).
+
+## Araç kararı neden gerekli?
+
+İki aracı birlikte götürmek teknik olarak mümkün ama Faz 2–3'ün işini ikiye katlar: iki Compose yapısı, iki farklı veritabanı (Matomo → MariaDB, Umami → PostgreSQL; DBA'ya hangisinin isteneceği de buna bağlı), iki ayrı ayar otomasyonu, yedek/güncelleme prosedürü, tracker snippet'i ve KVKK belgesi. Yol haritasında da "bir faz, öncesindeki kapı geçilmeden başlamaz" yazıyor.
+
+Uygulanacak yol:
+
+1. Karar beklenirken **araçtan bağımsız işler** yapılır (aşağıda "Hemen").
+2. Ansible role'ü, araca özgü kısım tek bir yerde (`tasks/app.yml` + şablonlar) duracak şekilde yazılır; araç değişirse yalnız o kısım değişir.
+3. Hocaya "belli bir tarihe kadar aksi bir görüş gelmezse önerimiz olan Matomo ile ilerleyeceğiz" diye yazılır. Böylece karar gecikse de iş durmaz.
+
+Öneri gerekçesi (ADR'de ayrıntılı): Matomo'da ham veri silinse de aylık/yıllık raporlar kalıyor; Umami raporları ham veriden hesapladığı için saklama süresi dolunca o dönemin raporları da gidiyor. Ayrıca Matomo URL'deki kişisel parametreleri sunucuda da temizliyor ve AD için hazır LDAP eklentisi var. Eksileri: daha ağır (~410 MB RAM'e karşı ~220 MB), dönem raporları 15–20 dk gecikmeli, 6.0 sürümü yeni çıktı.
+
+## Bizde olanlar
+
+### Hemen (bugün–yarın)
+
+- [ ] **Repo:** GitHub reposu herkese açıksa gizliye al (kurum mimarisi ve AD grup adları var). Bitbucket'ı `origin` yap, `faz-1-poc` branch'ini gönder, `main`'e PR aç. Bitbucket reposu boşsa ilk gönderimin nasıl yapılacağını hocaya sor.
+  ```bash
+  git remote rename origin github
+  git remote add origin <bitbucket-repo-adresi>
+  git checkout -b faz-1-poc
+  git push -u origin faz-1-poc
+  ```
+- [ ] **Hocaya mesaj:** araç kararı (Kapı 1), `devops-infra` okuma erişimi, Pipelines. Karar için son tarih ve Faz 2–3 için tahmini teslim tarihi de yazılsın.
+
+### Karar beklerken (araçtan bağımsız)
+
+**Altyapı (Faz 3 hazırlığı)**
+- [ ] **Ansible test hedefi:** Docker'da Ubuntu 24.04 çalıştıran bir "sahte VM". Systemd ve SSH açık, `--privileged` (role bu makinenin içine Docker kuracak, yani container içinde Docker çalışabilmeli). Ansible ona gerçek sunucu gibi SSH ile bağlanır. Yeri: `ansible/test-hedef/`.
+- [ ] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor araç kararına bağlı.
+- [ ] **Ansible iskeleti** (`devops-infra` düzeninde): `ansible/ansible.cfg`, `inventories/{local,staging,prod}/` (`hosts.yml`, `group_vars/all/{main.yml,vault.yml.example}`), `playbooks/site.yml`, `roles/analytics/{defaults,handlers,tasks,templates}`.
+- [ ] **Role'ün araçtan bağımsız görevleri:** Docker Engine + compose eklentisi, dizinler, nginx reverse proxy (şemada VM içinde uygulamanın önünde), log rotasyonu.
+- [ ] **Lint:** `ansible-lint` + `yamllint` yerelde temiz. Pipelines cevabına göre CI'a bağlanır.
+
+**Uygulama ve uyum**
+- [ ] **Ortak tracker snippet'i:** PoC'deki `poc/test-site/html/tracker.js` temel alınır. Tracker `load` olayından sonra yüklenir, GPC açıksa yüklenmez, `tc`/`email`/`token` parametreleri temizlenir, her çağrı `try/catch` içinde yapılır, site ID ortam değişkeninden gelir.
+- [ ] **`docs/entegrasyon.md` taslağı:** Angular (SPA'da route değişiminde sayfa görüntüleme), PHP (Symfony/CodeIgniter), .NET, Java için kopyala-yapıştır örnekler. Sunucu tarafından analitiğe istek atılmaz.
+- [ ] **`docs/kvkk.md` taslağı:** Uygulanan teknik ayarlar ve gerekçeleri; çerez bannerı / açık rıza gerekir mi (KVKK Kurulu çerez rehberi, kaynaklarıyla); ham veri saklama süresi önerisi (PoC'de 180 gün kullanıldı); aydınlatma metni ve çerez politikasına eklenecek metin taslağı.
+
+### Karar çıktıktan sonra
+
+**Faz 2: yerel Compose (`docker/analytics/`)**
+- [ ] `compose.yml`: nginx + uygulama + zamanlanmış işler; sürümler sabit; veritabanı dışarıda (adres değişkenle).
+- [ ] `.env.example`, `make up / down / logs / reset`. Secret'lar repoya girmez.
+- [ ] İlk kurulum ve KVKK ayarlarının otomasyonu (PoC script'lerinden: `poc/matomo/kurulum.sh` ya da `poc/umami/kurulum.py`).
+- [ ] Matomo seçilirse: 5.x mi 6.x mi; `enable_internet_features = 0` (GeoIP dosyası ve eklenti zip'i sürümü sabit dağıtılır); ziyaret günlüğünü okurlara kapatma; rapor gecikmesi ayarı (`time_before_today_archive_considered_outdated` + cron aralığı); ücretli eklenti tanıtımlarını gizleme; yerel kullanıcı girişi.
+- [ ] Umami seçilirse: eski veri silme işi + aylık özet kararı (raporlar silinmesin diye); `PRIVATE_MODE`; `TRUSTED_PROXIES`; opt-out düğmesi.
+
+**Faz 3: Ansible**
+- [ ] Araca özgü görevler: `env.j2`, compose şablonu, ilk kurulum/ayarlar, zamanlanmış işler, sağlık kontrolü.
+- [ ] Secret'lar `ansible-vault` ile.
+- [ ] Boş test hedefine tek komutla kurulum; ikinci çalıştırmada `changed=0`.
+- [ ] `playbooks/upgrade.yml` (önce yedek, sonra sürüm değişkeni, playbook, sağlık kontrolü) ve `playbooks/backup.yml`; yedekten geri yükleme yerelde denenir.
+- [ ] Kesinti testi yeni kurulumla tekrarlanır.
+- [ ] (İsteğe bağlı) Hocanın vereceği geçici sunucuda deneme.
+
+**Belgeler**
+- [ ] `docs/kurulum.md`: yerel ve sunucu kurulumu; gereksinimler, komutlar, hangi kullanıcıyla hangi makinede. Hoca tek başına çalıştırabilmeli.
+- [ ] `docs/kullanim.md`: site ekleme, kullanıcı ve yetki, temel raporlar (ekran görüntülü).
+- [ ] `docs/runbook.md` taslağı: başlat/durdur, güncelleme, yedek/geri yükleme, disk dolması, zamanlanmış iş gecikmesi.
+- [ ] Her faz bir PR ve kısa bir demo ile kapanır; ikiniz birbirinizin PR'ını incelersiniz.
+
+## BİDB'de olanlar
+
+- [ ] Araç kararı (Kapı 1)
+- [ ] `devops-infra` reposuna okuma erişimi
+- [ ] Bitbucket Pipelines cevabı; `main` korumalıysa PR onayı
+- [ ] (İsteğe bağlı) geçici test sunucusu
+- [ ] Ham veri saklama süresinin onayı ve `docs/kvkk.md` onayı (Kapı 2)
+- [ ] Sonraki aşama, bizim kapsamımız dışında: VM, F5, veritabanı ve AD talepleri, staging/prod kurulumu, pilot uygulamalar, AD entegrasyonu (gerçek AD ve LDAPS ile test; Umami seçilirse kurumda AD FS ya da başka bir OIDC sağlayıcısı olup olmadığı)
+
+## Kalan iş ne kadar?
+
+| Blok | Kabaca süre (yapay zekâ desteğiyle) |
+| --- | --- |
+| Repo taşıma + mesaj | yarım gün |
+| Ansible test hedefi + iskelet + araçtan bağımsız görevler | 1,5–2 gün (Ansible öğrenme dahil) |
+| Snippet + entegrasyon + KVKK taslakları | 2 gün |
+| Faz 2 Compose (karardan sonra) | 1 gün |
+| Faz 3 araca özgü kısım + upgrade/backup | 1,5–2 gün |
+| Kurulum/kullanım/runbook belgeleri | 1 gün |
+
+İki kişi paralel çalışırsa yaklaşık bir hafta. En büyük ve en belirsiz parça Ansible (özellikle container içinde Docker çalıştırılan test hedefi).

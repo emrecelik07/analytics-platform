@@ -1,6 +1,6 @@
 # ADR-0001: Analitik aracı seçimi
 
-- **Durum:** Taslak (Faz 1 masa başı değerlendirme ve Matomo/Umami PoC'si tamamlandı; karar bekleniyor)
+- **Durum:** Karar bekleniyor (Faz 1 masa başı değerlendirme ve Matomo/Umami PoC'si tamamlandı; ekip önerisi Matomo, bkz. docs/yapilacaklar.md)
 - **Tarih:** 2026-12-07, PoC sonuçlarıyla güncellendi 2026-12-08
 - **Karar verici:** BİDB yöneticisi (Kapı 1)
 
@@ -9,6 +9,8 @@ Bu belge adayları yönetici kararına hazırlar; bir aracı kendisi seçmez. H�
 ## Bağlam
 
 ESTÜ'nün 40–45 uygulaması için sayfa ziyareti, tekil ziyaretçi, gezilen sayfalar, konum, yönlendiren site, tarayıcı/cihaz istatistikleri; anlık ve günlük/haftalık/aylık/yıllık raporlar. Veri kurum dışına çıkmaz, KVKK'ya uygun ayarlanır, panel girişi AD ile yapılır, uygulama sahiplerine yalnız kendi siteleri için salt okuma yetkisi verilir. Altyapı: tek VM'de container + DBA'nın yönettiği ayrı veritabanı sunucusu (MySQL/MariaDB ya da PostgreSQL).
+
+**BİDB notu (2026-12-15):** AD entegrasyonu son aşamaya ertelendi; yerel ve test ortamında araçların kendi kullanıcı girişi kullanılacak. Bu, AD/LDAP satırını kararın ön koşulu olmaktan çıkarır ama ileride yine gerekecek. F5 ve sunucu kurulumu bu aşamanın dışında; Compose ve Ansible yerelde denenecek.
 
 ## Değerlendirme tablosu
 
