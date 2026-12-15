@@ -23,7 +23,7 @@ Hedef mimari ve yol haritası şemaları: `docs/sekiller/`. Özet: analitik uygu
 - **Faz 1 tamam.** Masa başı değerlendirme + Matomo ve Umami PoC'si: `docs/adr/0001-arac-secimi.md`, `docs/poc/matomo.md`, `docs/poc/umami.md`. PoC ortamı `poc/` klasöründe ve **referans olarak duruyor**; ayar script'leri (`poc/matomo/kurulum.sh`, `poc/umami/kurulum.py`) Faz 2–3'te kaynak olarak kullanılır. `poc/` altında yeni iş yapma.
 - **Ekip kararı (2026-12-15): Matomo ile ilerleniyor.** Resmi araç kararı (Kapı 1) BİDB yöneticisinde bekliyor; ADR-0001'in "Karar" bölümüne dokunulmaz. Faz 2–3 Matomo'ya göre yazılır; Umami PoC'si yalnız referans.
 - **Repo:** gizli GitHub reposunda devam ediliyor; Bitbucket'a taşıma ertelendi (bkz. `docs/yapilacaklar.md`).
-- **Açık kararlar:** Matomo 5.x mi 6.x mi; sahte veritabanı MariaDB mi MySQL mi (DBA'nın cevabına göre).
+- **Sürüm ve veritabanı:** Matomo 5.14.3, PoC'deki sürüm (6.x seçilmedi; gerekçe `docs/yapilacaklar.md`). Sahte veritabanı MariaDB.
 
 ### BİDB'nin kararları (2026-12-15)
 
@@ -45,7 +45,7 @@ Ayrıntılı liste ve öncelik: `docs/yapilacaklar.md`. Önce role'ün araçtan 
 
 - Ubuntu 24.04 tabanlı bir container: systemd + OpenSSH sunucusu, `--privileged` (role bu makineye Docker Engine kuracak; container içinde Docker çalışabilmeli). Yaygın bir seçenek, Ansible role testleri için hazırlanmış systemd'li Ubuntu 24.04 image'larıdır; kullanmadan önce bakımını ve etiketini kontrol et, sürümü sabitle.
 - Ansible bu makineye **SSH ile** bağlanır (gerçek sunucudaki gibi), `docker` connection eklentisiyle değil. Test için bir SSH anahtar çifti üretilir; özel anahtar repoya girmez.
-- Ayrı bir "sahte DBA" veritabanı container'ı; playbook onu kurmaz, yalnız bağlantı bilgisini değişkenden alır. Motor MariaDB ya da MySQL (Matomo yalnız bunları destekler); hangisi olacağı DBA'nın cevabına bağlı.
+- Ayrı bir "sahte DBA" veritabanı container'ı; playbook onu kurmaz, yalnız bağlantı bilgisini değişkenden alır. Motor MariaDB (PoC ile aynı sürüm).
 - `make` hedefleri: `target-up`, `target-down`, `target-reset` (sıfırdan boş makine), `target-ssh`.
 
 ### 2. Ansible iskeleti (`devops-infra` düzeninde)
@@ -88,6 +88,7 @@ ansible/
 - İsimlendirme: branch, yeni klasör/dosya, `make` komutları ve değişkenler İngilizce; `docs/` içindeki belge adları ve mevcut dosyalar Türkçe kalır; açıklamalar ve belgeler Türkçe.
 - Commit'ler kullanıcının git kimliğiyle atılır; commit'e ortak yazar satırı (`Co-Authored-By`) ya da Claude'a ait başka bir iz eklenmez. Her commit'ten önce fark ve mesaj kullanıcıya gösterilir, onay alınır.
 - Karar gerektiren her noktada kullanıcıya sorulur; varsayımla ilerlenmez.
+- Proje klasöründe hiçbir dosya silinmez. Tek istisna: git, commit gibi işlemler sırasında kendi geçici kilit dosyalarını kendisi temizler.
 - Kullanıcıyla yazışırken kısaltmalar (BİDB, DBA, AD, VM vb.) açık adlarıyla yazılır.
 - Emin olmadığın bir ürün özelliğini varsayma; resmi belgeye bak ve linkini ilgili belgeye yaz.
 - Gerçek bir sunucuya, AD'ye ya da kurum sistemine bağlanma; her şey yerel test ortamında.

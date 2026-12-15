@@ -31,7 +31,7 @@ Son güncelleme: 2026-12-15. Bu dosya ekip içi devir notudur: nerede kaldık, s
 | Branch | İngilizce ve önekli: `feature/...`, `docs/...` (ör. `feature/matomo-implementation`) |
 | Commit mesajı | İngilizce önek + Türkçe açıklama (ör. `docs: Matomo ile devam kararı eklendi`) |
 
-**Açık kararlar:** Matomo 5.x mi 6.x mi; sahte veritabanı sunucusu MariaDB mi MySQL mi (DBA'nın kullandığı motora göre).
+**Sürüm ve veritabanı (2026-12-15):** Matomo **5.14.3** ile ilerlenir (PoC'de denenen sürüm; image `matomo:5.14.3-apache`). 6.x seçilmedi: Active Directory için gereken LoginLdap eklentisinin Matomo 6 uyumlu sürümü yok (son sürüm 5.2.10, 2026-12-07), 6.0'da varsayılan ve kaldırılamayan bot filtresi headless tarayıcıyla yapılan testlerimizi etkileyebilir, API parametre denetimi sıkılaştığı için kurulum script'i yeniden denenmeli. Matomo, yeni ana sürüm çıkınca öncekine en az 12 ay kritik hata ve güvenlik düzeltmesi veriyor (https://endoflife.date/matomo). LoginLdap'ın 6 uyumlu sürümü çıkınca 6.x'e geçiş yeniden değerlendirilir. Sahte veritabanı sunucusu **MariaDB** (PoC ile aynı sürüm, 11.4.14).
 
 ## Araç kararı neden gerekli?
 
@@ -57,14 +57,14 @@ Uygulanacak yol:
   git checkout -b faz-1-poc
   git push -u origin faz-1-poc
   ```
-- [ ] **Hocaya mesaj:** ekibin Matomo ile ilerlediği ve belli bir tarihe kadar aksi görüş beklendiği (Kapı 1), `devops-infra` okuma erişimi, Pipelines, DBA'nın kullandığı veritabanı motoru (MySQL mi MariaDB mi). Faz 2–3 için tahmini teslim tarihi de yazılsın.
+- [ ] **Hocaya mesaj:** ekibin Matomo ile ilerlediği ve belli bir tarihe kadar aksi görüş beklendiği (Kapı 1), `devops-infra` okuma erişimi, Pipelines, DBA'nın kullandığı veritabanı motoru (biz MariaDB ile ilerliyoruz; Matomo MySQL ile de çalışır). Faz 2–3 için tahmini teslim tarihi de yazılsın.
 - [ ] **Uygulama listesi:** alan adı, sahibi, teknoloji (PHP/.NET/Java/Angular). Bilgiler geldikçe eklenecek.
 
 ### Sıradaki işler (önce araçtan bağımsız kısım)
 
 **Altyapı (Faz 3 hazırlığı)**
 - [ ] **Ansible test hedefi:** Docker'da Ubuntu 24.04 çalıştıran bir "sahte VM". Systemd ve SSH açık, `--privileged` (role bu makinenin içine Docker kuracak, yani container içinde Docker çalışabilmeli). Ansible ona gerçek sunucu gibi SSH ile bağlanır. Yeri: `ansible/test-target/`.
-- [ ] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor MariaDB ya da MySQL (Matomo yalnız bunları destekler); hangisi olacağı DBA'nın cevabına bağlı.
+- [ ] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor MariaDB (PoC ile aynı sürüm).
 - [ ] **Ansible iskeleti** (`devops-infra` düzeninde): `ansible/ansible.cfg`, `inventories/{local,staging,prod}/` (`hosts.yml`, `group_vars/all/{main.yml,vault.yml.example}`), `playbooks/site.yml`, `roles/analytics/{defaults,handlers,tasks,templates}`.
 - [ ] **Role'ün araçtan bağımsız görevleri:** Docker Engine + compose eklentisi, dizinler, nginx reverse proxy (şemada VM içinde uygulamanın önünde), log rotasyonu.
 - [ ] **Lint:** `ansible-lint` + `yamllint` yerelde temiz. Pipelines cevabına göre CI'a bağlanır.
@@ -80,7 +80,7 @@ Uygulanacak yol:
 - [ ] `compose.yml`: nginx + uygulama + zamanlanmış işler; sürümler sabit; veritabanı dışarıda (adres değişkenle).
 - [ ] `.env.example`, `make up / down / logs / reset`. Secret'lar repoya girmez.
 - [ ] İlk kurulum ve KVKK ayarlarının otomasyonu (PoC script'lerinden: `poc/matomo/kurulum.sh` ya da `poc/umami/kurulum.py`).
-- [ ] Matomo: 5.x mi 6.x mi; `enable_internet_features = 0` (GeoIP dosyası ve eklenti zip'i sürümü sabit dağıtılır); ziyaret günlüğünü okurlara kapatma; rapor gecikmesi ayarı (`time_before_today_archive_considered_outdated` + cron aralığı); ücretli eklenti tanıtımlarını gizleme; yerel kullanıcı girişi.
+- [ ] Matomo 5.14.3 (sabit, PoC'deki sürüm); `enable_internet_features = 0` (GeoIP dosyası ve eklenti zip'i sürümü sabit dağıtılır); ziyaret günlüğünü okurlara kapatma; rapor gecikmesi ayarı (`time_before_today_archive_considered_outdated` + cron aralığı); ücretli eklenti tanıtımlarını gizleme; yerel kullanıcı girişi.
 - [ ] (Resmi karar Umami çıkarsa) Umami: eski veri silme işi + aylık özet kararı (raporlar silinmesin diye); `PRIVATE_MODE`; `TRUSTED_PROXIES`; opt-out düğmesi.
 
 **Faz 3: Ansible**
