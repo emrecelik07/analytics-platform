@@ -21,6 +21,25 @@
       yazılmalı (yoksa bütün ziyaretler F5'in adresinden gelmiş gibi kaydedilir)
     quiet: true
 
+# Eksik değişken Docker kurulmadan, en başta yakalansın
+- name: Matomo için gerekli değişkenler dolu
+  ansible.builtin.assert:
+    that:
+      - analytics_public_url is match('https?://')
+      - "'<' not in analytics_public_url"
+      - analytics_db_host | length > 0
+      - analytics_db_password | length > 0
+      - analytics_db_password != 'DOLDURULACAK'
+      - analytics_matomo_admin_password | length >= 12
+      - analytics_matomo_admin_password != 'DOLDURULACAK'
+    fail_msg: >-
+      analytics_public_url (http/https ile, yer tutucu olmadan), analytics_db_host, analytics_db_password ve en az
+      12 karakterlik analytics_matomo_admin_password tanımlı olmalı (staging/prod'da vault.yml; DOLDURULACAK
+      değerleri değiştirilmeli). Yerelde parolalar ansible/test-target/.env'den okunur: dosya yoksa önce
+      make target-up; eskiyse ve LOCAL_MATOMO_ADMIN_PASSWORD satırı yoksa .env.example'daki gibi ekleyin
+      (değer: openssl rand -hex 32 çıktısı)
+    quiet: true
+
 - name: Kayıt saklama süresi en az 1 gün
   ansible.builtin.assert:
     that:
@@ -37,9 +56,10 @@
 - name: Log rotasyonu
   ansible.builtin.import_tasks: logrotate.yml
 
-- name: Nginx reverse proxy
+# nginx yapılandırması ve compose dosyası; container'lar (nginx, matomo, cron) burada başlatılır
+- name: Nginx reverse proxy ve container'lar
   ansible.builtin.import_tasks: nginx.yml
 
-# Matomo'ya özgü görevler tek yerde durur (tasks/app.yml). İçine görev eklenince açılacak:
-# - name: Matomo'ya özgü görevler
-#   ansible.builtin.import_tasks: app.yml
+# Matomo'ya özgü görevler tek yerde durur
+- name: Matomo kurulumu ve ayarları
+  ansible.builtin.import_tasks: app.yml

@@ -1,4 +1,6 @@
 ---
 # Gizli değişkenler için örnek. Gerçek dosya (vault.yml) ansible-vault ile şifrelenir:
 #   cp vault.yml.example vault.yml && ansible-vault encrypt vault.yml
-# vault.yml yalnız şifreli haliyle commit'lenir. Değişkenler Matomo'ya özgü adımda eklenecek.
+# vault.yml yalnız şifreli haliyle commit'lenir.
+vault_analytics_db_password: DOLDURULACAK
+vault_analytics_matomo_admin_password: DOLDURULACAK

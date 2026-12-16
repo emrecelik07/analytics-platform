@@ -1,7 +1,8 @@
 # Kurulum kılavuzu (taslak)
 
-Bu belge analitik sunucusunun Ansible ile nasıl kurulacağını anlatır. Şu anki kapsam: Docker Engine, dizinler,
-nginx (reverse proxy) ve log rotasyonu. Matomo'nun kurulumu eklendikçe belge genişleyecek.
+Bu belge analitik sunucusunun Ansible ile nasıl kurulacağını anlatır: Docker Engine, nginx (reverse proxy),
+log rotasyonu ve Matomo 5.14.3 (ilk kurulum ve KVKK ayarları dahil). Veritabanı playbook'un dışında, DBA'nın ayrı
+sunucusundadır.
 
 Bütün komutlar **WSL2 içindeki Ubuntu'da, repo kök klasöründe** çalıştırılır. `make help` hepsini listeler.
 
@@ -49,7 +50,7 @@ Kontrol:
 
 ```bash
 curl http://127.0.0.1:8090/healthz   # "ok"
-curl http://127.0.0.1:8090/          # "Analitik uygulamasi henuz kurulmadi" (Matomo eklenince değişecek)
+curl http://127.0.0.1:8090/          # Matomo giriş sayfası
 make target-ssh                      # test makinesine bağlanır; içinde: sudo docker ps
 ```
 
@@ -80,6 +81,9 @@ Notlar:
 - Docker Hub bazen "429 Too Many Requests" der (anonim indirme sınırı). Birkaç dakika bekleyip tekrar deneyin ya da
   Docker Desktop'ta bir Docker hesabıyla oturum açın.
 
+Matomo paneli: tarayıcıda `http://127.0.0.1:8090`. Kullanıcı `admin`, parola `ansible/test-target/.env` içindeki
+`LOCAL_MATOMO_ADMIN_PASSWORD`. Yerelde bütün parolalar bu dosyadan okunur (ilk `make target-up` üretir).
+
 ## 4. Playbook ne kuruyor
 
 | Ne | Ayrıntı | Ayar (`ansible/roles/analytics/defaults/main.yml`) |
@@ -92,6 +96,11 @@ Notlar:
 | Erişim kaydı | IP maskeli (195.175.39.39 → 195.175.0.0; IPv6'da ilk iki grup kalır), adresin sorgu kısmı (kodlanmış `%3F` dahil), yönlendiren ve tarayıcı bilgisi yazılmaz | – |
 | Hata kaydı | Seviye `warn` (bkz. "Bilinen durumlar") | `analytics_nginx_error_log_level` |
 | Log rotasyonu | `/var/log/analytics/nginx/*.log` her gün döndürülür; bugünün dosyası dahil en çok saklama süresi kadar günlük kayıt tutulur | `analytics_log_retention_days` |
+| Matomo | `matomo:5.14.3-apache` (dışarıya port açmaz, yalnız nginx üzerinden) ve raporları 5 dakikada bir hesaplayan `cron` container'ı; dosyaları `matomo` Docker volume'unda | `analytics_matomo_image`, `analytics_matomo_archive_interval` |
+| Matomo ilk kurulumu | Sunucudaki `/opt/analytics/matomo-setup.sh` kurulum sihirbazını doldurur (yalnız ilk seferde), sonra ayarları her çalıştırmada yeniden uygular. Parolalar sunucuda yalnız root'un okuyabildiği `/opt/analytics/secrets.env` dosyasında durur (Matomo'nun kendi ayar dosyası da veritabanı parolasını böyle tutar); Ansible çıktısında ve sunucu kayıtlarında görünmez | `analytics_public_url`, `analytics_db_*`, `analytics_matomo_admin_*` |
+| Matomo KVKK ayarları | IP 2 bayt maskeli (konum maskelemeden önce bulunur), çerezsiz takip, Do Not Track'e uyum, yönlendiren adresin sorgu kısmı atılır, adreslerden `tc`, `email`, `token` atılır, ham veri 180 gün sonra silinir (raporlar kalır), raporlar panel açılınca değil zamanlanmış işte hesaplanır | `analytics_matomo_raw_data_retention_days`, `analytics_matomo_excluded_query_params` |
+| Konum veritabanı | Kurulumda otomatik indirme açılır: DB-IP Lite (ülke/şehir) dosyasını Matomo'nun zamanlanmış görevi ilk saat içinde sunucuya indirir ve ayda bir günceller; ziyaretçi IP'si dışarı gönderilmez | `analytics_matomo_geoip_download` |
+| Matomo'nun kendi erişim kaydı | Kapalı (Apache tam adresi ve IP'yi maskesiz yazardı); erişim kaydı yalnız nginx'te, maskeli | – |
 
 ### Kayıt saklama süresinin değiştirilmesi
 
@@ -109,10 +118,12 @@ Sonra playbook'u yeniden çalıştırın (yerelde `make deploy-local`). Yalnız 
 
 Bu aşamada sunucu yok; adımlar sunucular geldiğinde netleşecek.
 
-1. `ansible/inventories/<ortam>/hosts.yml` içindeki `DOLDURULACAK` alanları (sunucu adresi, servis kullanıcısı) ve
+1. `ansible/inventories/<ortam>/hosts.yml` içindeki `DOLDURULACAK` alanları (sunucu adresi, servis kullanıcısı),
+   `group_vars/all/main.yml` içindeki `analytics_public_url` ve `analytics_db_host` (DBA'dan gelecek) ve
    `group_vars/all/main.yml` içindeki `analytics_trusted_proxies` (F5 çiftinin bütün self/SNAT adresleri)
    doldurulur. Liste boşsa playbook başta durur.
-2. nginx portu (`analytics_http_port`, varsayılan 80) Docker tarafından açılır ve sunucudaki güvenlik duvarını (ufw)
+2. F5'te bu sanal sunucunun HTTP profilinde X-Forwarded-For ekleme açık olmalı (gerçek ziyaretçi IP'si için).
+   nginx portu (`analytics_http_port`, varsayılan 80) Docker tarafından açılır ve sunucudaki güvenlik duvarını (ufw)
    atlar. Bu porta yalnız F5'in erişebildiği ağ tarafında sağlanmalı ya da `analytics_http_bind_address` yalnız F5'e
    bakan arayüzün adresi yapılmalı.
 3. Sunucuya SSH ile anahtarla bağlanılabildiği ve kullanıcının parolasız `sudo` yetkisi olduğu kontrol edilir.
@@ -140,6 +151,22 @@ Bu aşamada sunucu yok; adımlar sunucular geldiğinde netleşecek.
 - Aynı gün içinde `logrotate -f` ile elle ikinci kez döndürme "already exists" hatası verir; günlük otomatik döndürme
   etkilenmez.
 - `make lint` çıktısında "DSA is deprecated" uyarıları görünebilir; ansible-core'dan gelir, zararsızdır.
+- Yerel test ortamının `.env` dosyası bu sürümden önce üretildiyse `LOCAL_MATOMO_ADMIN_PASSWORD` satırı yoktur ve
+  playbook en başta durur. `.env.example`'daki gibi satırı ekleyin (değer: `openssl rand -hex 32` çıktısı).
+- Test makinesinin içindeki container'lar sahte veritabanını adıyla (`db`) bulamaz; bu yüzden sahte veritabanının test
+  ağında sabit bir adresi var (`172.29.0.10`). Gerçek sunucuda veritabanı adresi DBA'dan gelir.
+- Konum veritabanını Matomo kurulumdan sonraki ilk saat içinde internetten indirir. Sunucunun internete erişimi yoksa
+  kurulum yine tamamlanır ama ülke/şehir bilgisi "bilinmiyor" görünür. Bu durumda `analytics_matomo_geoip_download: false`
+  yapılıp veritabanı dosyası elle yüklenir ve panelde (Yönetim → Sistem → Coğrafi konum) konum sağlayıcısı GeoIP 2'ye
+  çevrilir.
+- `ansible/test-target/.env` yoksa playbook bir "lookup" hatasıyla durur: önce `make target-up` çalıştırın.
+- Kurulumdan sonra değiştirilen veritabanı adresi/parolası ve Matomo sürümü (`analytics_matomo_image`) kendiliğinden
+  uygulanmaz: Matomo bunları kendi ayar dosyasında ve volume'unda tutar. Güncelleme adımı (`upgrade.yml`) henüz yazılmadı.
+  Yönetici parolası değiştirilecekse önce panelden değiştirilmeli; yoksa betik "API token alınamadı" diye durur.
+- Kurulum betiği çalışırken (birkaç saniye) parolalar sunucuda `ps` çıktısında `curl` argümanı olarak görünebilir;
+  sunucuya yalnız yöneticiler erişebildiği için düşük risk.
+- Staging/prod parolaları (`vault_analytics_db_password`, `vault_analytics_matomo_admin_password`) şifreli
+  `vault.yml` dosyasında olacak; şifreleme adımı henüz yazılmadı.
 - Docker imza anahtarı dosyasını değiştirirse kurulum "checksum ... did not match" hatasıyla durur (değişmiş dosya
   yazılmaz). Yapılacak: yeni dosyayı indirip parmak izinin hâlâ `9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88`
   olduğunu kontrol etmek (`gpg --show-keys`), sonra `analytics_docker_gpg_sha256` değerini yeni dosyanın

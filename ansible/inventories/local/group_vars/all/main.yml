@@ -7,3 +7,17 @@ analytics_environment: local
 analytics_trusted_proxies:
   - 172.16.0.0/12
   - 127.0.0.1/32
+
+# Panelin adresi (make deploy-local, port değiştirildiyse doğru değeri kendisi verir)
+analytics_public_url: http://127.0.0.1:8090
+
+# Veritabanı: test ortamındaki sahte veritabanı sunucusu (ansible/test-target/compose.yml'deki sabit IP)
+analytics_db_host: 172.29.0.10
+# Yerelde parolalar test ortamının .env dosyasından okunur (make target-up üretir).
+# staging/prod'da bunlar vault.yml'den gelir.
+analytics_db_password: >-
+  {{ lookup('ansible.builtin.ini', 'TEST_DB_PASSWORD', type='properties',
+     file=inventory_dir ~ '/../../test-target/.env') }}
+analytics_matomo_admin_password: >-
+  {{ lookup('ansible.builtin.ini', 'LOCAL_MATOMO_ADMIN_PASSWORD', type='properties',
+     file=inventory_dir ~ '/../../test-target/.env') }}

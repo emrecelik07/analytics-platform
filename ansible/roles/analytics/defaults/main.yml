@@ -40,6 +40,39 @@ analytics_nginx_error_log_level: warn
 # boş bırakılamaz (role başta durur): F5 çiftinin (HA) bütün self/SNAT adresleri yazılmalı.
 analytics_trusted_proxies: []
 
+# --- Matomo ------------------------------------------------------------------------------------
+analytics_matomo_image: matomo:5.14.3-apache
+# Panelin ve takip kodunun dışarıdan görünen adresi (ör. https://analitik.<alanadi>); inventory verir.
+# https ile başlıyorsa Matomo TLS'in F5'te sonlandığını bilir.
+analytics_public_url: ""
+# Veritabanı DBA'nın ayrı sunucusunda; bağlantı bilgisi inventory'den, parola yerelde test ortamının .env
+# dosyasından, staging/prod'da vault.yml'den gelir
+analytics_db_host: ""
+analytics_db_name: matomo
+analytics_db_user: matomo
+analytics_db_password: ""
+# Matomo yönetici (superuser) hesabı
+analytics_matomo_admin_user: admin
+analytics_matomo_admin_email: admin@example.org
+analytics_matomo_admin_password: ""
+# Kurulumda istenen ilk site (sonra panelden değiştirilebilir ya da silinebilir)
+analytics_matomo_first_site_name: Ilk site
+analytics_matomo_first_site_url: https://example.org
+analytics_matomo_timezone: Europe/Istanbul
+# Raporların hesaplanma aralığı (saniye); panel açılınca hesaplama tetiklenmez
+analytics_matomo_archive_interval: 300
+# KVKK: ham ziyaret verisi bu kadar gün sonra otomatik silinir, raporlar kalır.
+# Kesin değer docs/kvkk.md'de gerekçelendirilip onaylanacak; şimdilik PoC'deki 180 gün.
+analytics_matomo_raw_data_retention_days: 180
+# KVKK: adreslerden atılan kişisel parametreler
+analytics_matomo_excluded_query_params:
+  - tc
+  - email
+  - token
+# Kurulumda konum veritabanı (DB-IP Lite, ülke/şehir) indirilsin mi; sunucunun internete erişimi gerekir.
+# Veritabanı sunucuda durur, ziyaretçi IP'si dışarıya gönderilmez.
+analytics_matomo_geoip_download: true
+
 # --- Kayıtların saklama süresi -----------------------------------------------------------------
 # nginx erişim ve hata kayıtları her gün döndürülür; en çok bu kadar günlük kayıt tutulur (bugünün dosyası dahil).
 # Değiştirmek için ilgili ortamın inventories/<ortam>/group_vars/all/main.yml dosyasına

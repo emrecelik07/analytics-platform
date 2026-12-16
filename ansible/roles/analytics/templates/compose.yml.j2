@@ -3,6 +3,14 @@
 # Analitik sunucusundaki container'lar. Veritabanı burada değil, DBA'nın ayrı sunucusunda.
 name: analytics
 
+x-matomo-env: &matomo-env
+  # Matomo image'ının kurulum sihirbazındaki veritabanı alanlarını önceden doldurur
+  MATOMO_DATABASE_HOST: "{{ analytics_db_host }}"
+  MATOMO_DATABASE_ADAPTER: PDO\MYSQL
+  MATOMO_DATABASE_TABLES_PREFIX: matomo_
+  MATOMO_DATABASE_USERNAME: "{{ analytics_db_user }}"
+  MATOMO_DATABASE_DBNAME: "{{ analytics_db_name }}"
+
 services:
   nginx:
     image: {{ analytics_nginx_image }}
@@ -12,8 +20,47 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - {{ analytics_log_dir }}/nginx:/var/log/nginx
+    depends_on:
+      - matomo
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
       interval: 10s
       timeout: 3s
       retries: 3
+
+  # Matomo uygulaması; dışarıya port açmaz, yalnız nginx üzerinden erişilir
+  matomo:
+    image: {{ analytics_matomo_image }}
+    restart: unless-stopped
+    environment: *matomo-env
+    volumes:
+      - matomo:/var/www/html
+      # KVKK: Apache'nin kendi erişim kaydı kapalı (tam adresi ve IP'yi maskesiz yazardı); kayıt nginx'te tutulur.
+      # Image'da access.log /dev/stdout'a bağlantı olduğu için fiilen container'ın /dev/stdout yolu kapanır;
+      # hata kaydı (/dev/stderr) ve programların normal çıktısı etkilenmez.
+      - /dev/null:/var/log/apache2/access.log
+
+  # Raporları belli aralıklarla hesaplar (kurulum tamamlanmadıysa bekler)
+  cron:
+    image: {{ analytics_matomo_image }}
+    restart: unless-stopped
+    user: www-data
+    init: true
+    environment: *matomo-env
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          if grep -qs '^\[database\]' /var/www/html/config/config.ini.php; then
+            php /var/www/html/console core:archive --url={{ analytics_public_url }}/
+          fi
+          sleep {{ analytics_matomo_archive_interval }}
+        done
+    volumes:
+      - matomo:/var/www/html
+    depends_on:
+      - matomo
+
+volumes:
+  matomo:

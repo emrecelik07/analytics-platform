@@ -103,4 +103,5 @@ lint: ansible-check
 deploy-local: ansible-check
 	$(ANSIBLE_RUN) ansible-playbook -i inventories/local playbooks/site.yml \
 		-e ansible_port=$(TARGET_SSH_PORT) -e ansible_user=$(TARGET_SSH_USER) \
-		-e ansible_ssh_private_key_file=$(TARGET_SSH_KEY)
+		-e ansible_ssh_private_key_file=$(TARGET_SSH_KEY) \
+		-e analytics_public_url=http://127.0.0.1:$(TARGET_HTTP_PORT)

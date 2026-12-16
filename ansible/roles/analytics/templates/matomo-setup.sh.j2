@@ -1,0 +1,104 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Matomo ilk kurulumu ve KVKK ayarları (PoC'deki poc/matomo/kurulum.sh temel alındı). Tekrar çalıştırılabilir:
+# kurulum yalnız bir kez yapılır, ayarlar her çalıştırmada yeniden uygulanır.
+# Parolalar yalnız root'un okuyabildiği secrets.env dosyasından okunur (komut satırında ya da kayıtlarda görünmesin).
+# Kurulum yapıldıysa çıktıya "MATOMO_KURULDU" yazar (Ansible "changed" saymak için kullanır).
+set -euo pipefail
+. {{ analytics_base_dir }}/secrets.env
+: "${MATOMO_DB_PASSWORD:?}" "${MATOMO_ADMIN_PASSWORD:?}"
+
+COMPOSE="docker compose -f {{ analytics_base_dir }}/compose.yml"
+# İstekler sunucudaki nginx'e, dışarıdan görünen adresin Host başlığıyla gider
+URL="http://{{ '127.0.0.1' if analytics_http_bind_address == '0.0.0.0' else analytics_http_bind_address }}:{{ analytics_http_port }}"
+HOST="{{ analytics_public_url | urlsplit('netloc') }}"
+ADMIN="{{ analytics_matomo_admin_user }}"
+JAR=$(mktemp)
+PAGE=$(mktemp)
+trap 'rm -f "$JAR" "$PAGE"' EXIT
+
+console() { $COMPOSE exec -T -u www-data matomo php /var/www/html/console "$@"; }
+
+# --- 1. Kurulum sihirbazı (web formları curl ile doldurulur) -------------------------------------
+step() { # step <action> [curl argümanları]
+  local action=$1; shift
+  curl -sS -f -H "Host: $HOST" -b "$JAR" -c "$JAR" -o "$PAGE" \
+    "$URL/index.php?module=Installation&action=$action" "$@" \
+    || { echo "Kurulum adımı başarısız: $action (Matomo kayıtlarına bakın: docker compose logs matomo)" >&2; exit 1; }
+}
+
+for _ in $(seq 60); do
+  curl -s -f -o /dev/null -H "Host: $HOST" "$URL/index.php" && break
+  sleep 2
+done
+
+page=$(curl -s -H "Host: $HOST" "$URL/index.php" || true)
+if [[ $page == *action=systemCheck* ]]; then
+  step welcome
+  step systemCheck
+  step databaseSetup \
+    --data-urlencode "host={{ analytics_db_host }}" \
+    --data-urlencode "username={{ analytics_db_user }}" \
+    --data-urlencode "password=$MATOMO_DB_PASSWORD" --data-urlencode "dbname={{ analytics_db_name }}" \
+    --data-urlencode tables_prefix=matomo_ --data-urlencode 'adapter=PDO\MYSQL' \
+    --data-urlencode schema=Mariadb
+  step tablesCreation
+  # Bülten kutuları işaretsiz: dışarıya kayıt isteği gitmez
+  step setupSuperUser \
+    --data-urlencode "login=$ADMIN" --data-urlencode "password=$MATOMO_ADMIN_PASSWORD" \
+    --data-urlencode "password_bis=$MATOMO_ADMIN_PASSWORD" \
+    --data-urlencode "email={{ analytics_matomo_admin_email }}"
+  step firstWebsiteSetup \
+    --data-urlencode "siteName={{ analytics_matomo_first_site_name }}" \
+    --data-urlencode "url={{ analytics_matomo_first_site_url }}" \
+    --data-urlencode "timezone={{ analytics_matomo_timezone }}" --data-urlencode ecommerce=0
+  # setup_geoip2: DB-IP Lite konum veritabanını sunucuya indirir
+  step finished \
+    --data-urlencode anonymise_ip=1 --data-urlencode "setup_geoip2={{ analytics_matomo_geoip_download | ternary(1, 0) }}"
+  console core:version > /dev/null
+  echo "MATOMO_KURULDU"
+fi
+
+# --- 2. Config dosyası ayarları ------------------------------------------------------------------
+# Raporlar yalnız zamanlanmış işte hesaplanır; panel açılınca hesaplama tetiklenmez.
+# Gerçek istemci IP'si X-Forwarded-For'dan alınır. Bu başlığı nginx her istekte kendisi yazar (istemcinin
+# gönderdiğini iletmez) ve Matomo dışarıya port açmaz; sahteciliğe karşı koruma budur.
+console config:set \
+  'General.enable_browser_archiving_triggering=0' \
+  'General.browser_archiving_disabled_enforce=1' \
+  'General.default_language="tr"' \
+  'General.trusted_hosts=["{{ analytics_public_url | urlsplit('netloc') }}"]' \
+  'General.proxy_client_headers=["HTTP_X_FORWARDED_FOR"]' \
+  'General.proxy_ips=["172.16.0.0/12"]' \
+  'General.assume_secure_protocol={{ (analytics_public_url is match("https://")) | ternary(1, 0) }}' > /dev/null
+
+# --- 3. API ile gizlilik ayarları (token POST gövdesinde gider) -----------------------------------
+api() { # api <Metot> [parametreler...]
+  local method=$1; shift
+  local args=(--data-urlencode "module=API" --data-urlencode "method=$method" --data-urlencode "format=json")
+  for p in "$@"; do args+=(--data-urlencode "$p"); done
+  [ -n "${TOKEN:-}" ] && args+=(--data-urlencode "token_auth=$TOKEN")
+  curl -sS -f -X POST -H "Host: $HOST" "$URL/index.php" "${args[@]}"
+}
+api_ok() { # API başarı dönmezse durur (Matomo 5: {"value":true} ya da {"result":"success"})
+  local out; out=$(api "$@")
+  [[ $out == *'"value":true'* || $out == *'"result":"success"'* ]] || { echo "API hatası ($1): $out" >&2; exit 1; }
+}
+
+TOKEN=$(api UsersManager.createAppSpecificTokenAuth "userLogin=$ADMIN" \
+  "passwordConfirmation=$MATOMO_ADMIN_PASSWORD" "description=ansible-$(date +%s)" expireHours=1 \
+  | sed -n 's/.*"value":"\([0-9a-f]*\)".*/\1/p')
+[ -n "$TOKEN" ] || { echo "API token alınamadı (yönetici parolası doğru mu?)" >&2; exit 1; }
+
+# IP 2 bayt maskeli; konum maskelenmeden önceki IP ile bulunur; çerezsiz takip zorunlu; referrer sorgusu atılır
+api_ok PrivacyManager.setAnonymizeIpSettings anonymizeIPEnable=1 ipAddressMaskLength=2 \
+  useAnonymizedIpForVisitEnrichment=0 anonymizeReferrer=exclude_query forceCookielessTracking=1
+api_ok PrivacyManager.activateDoNotTrack
+# Ham veri belirlenen günden sonra silinir; silme görevi her gün çalışır
+api_ok PrivacyManager.setDeleteLogsSettings enableDeleteLogs=1 \
+  "deleteLogsOlderThan={{ analytics_matomo_raw_data_retention_days }}" "passwordConfirmation=$MATOMO_ADMIN_PASSWORD"
+api_ok PrivacyManager.setScheduleReportDeletionSettings deleteLowestInterval=1 \
+  "passwordConfirmation=$MATOMO_ADMIN_PASSWORD"
+# Adreslerdeki kişisel parametreler atılır
+api_ok SitesManager.setGlobalQueryParamExclusion exclusionType=custom \
+  "queryParamsToExclude={{ analytics_matomo_excluded_query_params | join(',') }}"

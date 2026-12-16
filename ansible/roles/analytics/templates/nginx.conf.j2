@@ -51,6 +51,10 @@ http {
                          '$status $body_bytes_sent $request_time';
     access_log /var/log/nginx/access.log analytics;
 
+    # Matomo container'ının adresi Docker'ın iç DNS'inden her istekte çözülür (container yeniden
+    # oluşturulup adresi değişse de nginx'in yeniden başlatılması gerekmez)
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
     server {
         listen 80 default_server;
         server_name _;
@@ -62,10 +66,15 @@ http {
             return 200 "ok\n";
         }
 
-        # Matomo eklenince istekler buradan uygulamaya yönlendirilecek (tasks/app.yml)
+        # Bütün istekler Matomo'ya. X-Forwarded-For yeniden yazılır (istemcinin gönderdiği değer iletilmez):
+        # Matomo yalnız nginx'in belirlediği gerçek IP'yi görür.
         location / {
-            default_type text/plain;
-            return 503 "Analitik uygulamasi henuz kurulmadi\n";
+            set $analytics_matomo http://matomo:80;
+            proxy_pass $analytics_matomo;
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_read_timeout 300s;
         }
     }
 }

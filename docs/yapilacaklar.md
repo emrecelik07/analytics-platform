@@ -87,9 +87,9 @@ Uygulanacak yol:
 - [ ] (Resmi karar Umami çıkarsa) Umami: eski veri silme işi + aylık özet kararı (raporlar silinmesin diye); `PRIVATE_MODE`; `TRUSTED_PROXIES`; opt-out düğmesi.
 
 **Faz 3: Ansible**
-- [ ] Araca özgü görevler: `env.j2`, compose şablonu, ilk kurulum/ayarlar, zamanlanmış işler, sağlık kontrolü.
+- [x] Araca özgü görevler: compose şablonu, ilk kurulum/ayarlar (`matomo-setup.sh`), zamanlanmış işler, nginx sağlık kontrolü (`/healthz`).
 - [ ] Secret'lar `ansible-vault` ile.
-- [ ] Boş test hedefine tek komutla kurulum; ikinci çalıştırmada `changed=0`.
+- [x] Boş test hedefine tek komutla kurulum; ikinci çalıştırmada `changed=0`.
 - [ ] `playbooks/upgrade.yml` (önce yedek, sonra sürüm değişkeni, playbook, sağlık kontrolü) ve `playbooks/backup.yml`; yedekten geri yükleme yerelde denenir.
 - [ ] Kesinti testi yeni kurulumla tekrarlanır.
 - [ ] (İsteğe bağlı) Hocanın vereceği geçici sunucuda deneme.
