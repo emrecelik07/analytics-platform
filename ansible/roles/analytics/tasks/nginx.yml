@@ -1,0 +1,31 @@
+---
+# nginx, uygulamanın önündeki reverse proxy olarak Docker Compose ile çalışır.
+
+- name: Nginx yapılandırması
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ analytics_base_dir }}/nginx/nginx.conf"
+    owner: root
+    group: root
+    mode: "0644"
+    # Yazılmadan önce aynı nginx sürümüyle sözdizimi denetlenir
+    validate: >-
+      docker run --rm --network none -v %s:/etc/nginx/nginx.conf:ro
+      {{ analytics_nginx_image }} nginx -t -q
+  notify: Nginx'i yeniden başlat
+
+- name: Compose dosyası
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ analytics_base_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0640"
+
+- name: Container'lar çalışıyor
+  community.docker.docker_compose_v2:
+    project_src: "{{ analytics_base_dir }}"
+    project_name: analytics
+    state: present
+    pull: missing
+    wait: true

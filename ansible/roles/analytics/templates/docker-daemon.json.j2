@@ -1,0 +1,8 @@
+{
+  "live-restore": true,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "{{ analytics_docker_log_max_size }}",
+    "max-file": "{{ analytics_docker_log_max_file | string }}"
+  }
+}

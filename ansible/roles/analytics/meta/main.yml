@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: ESTU BIDB
+  description: Kurum içi web analitik platformu (Matomo) kurulumu
+  license: proprietary
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - noble
+dependencies: []

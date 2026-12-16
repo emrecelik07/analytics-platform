@@ -1,0 +1,80 @@
+# {{ ansible_managed }}
+# Analitik platformunun önündeki reverse proxy.
+# - Gerçek istemci IP'si yalnız güvenilen vekillerden (üretimde F5) gelen X-Forwarded-For'dan alınır.
+# - Erişim kaydına IP maskeli, adres sorgu kısmı olmadan yazılır (KVKK).
+# - Kayıtlar sunucuda {{ analytics_log_dir }}/nginx altında; logrotate döndürür (bkz. /etc/logrotate.d/analytics).
+
+worker_processes auto;
+# Not: nginx hata kaydına istemci IP'sini, tam istek satırını ve yönlendiren adresi maskesiz yazar;
+# bu kayıt da aynı saklama süresiyle silinir. Seviye: analytics_nginx_error_log_level.
+error_log /var/log/nginx/error.log {{ analytics_nginx_error_log_level }};
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    sendfile on;
+    keepalive_timeout 65;
+
+{% if analytics_trusted_proxies | length > 0 %}
+    # Gerçek istemci IP'si: yalnız bu adreslerden gelen X-Forwarded-For başlığına güvenilir
+{% for proxy in analytics_trusted_proxies %}
+    set_real_ip_from {{ proxy }};
+{% endfor %}
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+{% endif %}
+    # IP maskeleme: IPv4'te son iki parça sıfırlanır (Matomo'nun "2 bayt" ayarıyla aynı), IPv6'da yalnız
+    # ilk iki grup kalır (Matomo'nunkiyle aynı ya da daha sıkı).
+    # IPv4 195.175.39.39 -> 195.175.0.0, IPv6 2001:db8:85a3::7334 -> 2001:db8::
+    map $remote_addr $analytics_masked_ip {
+        default                                         "-";
+        "~(?:^|:)(\d+)\.(\d+)\.\d+\.\d+$"               "$1.$2.0.0";
+        "~^([0-9a-fA-F]{1,4}):([0-9a-fA-F]{1,4}):"      "$1:$2::";
+        "~^([0-9a-fA-F]{1,4}):"                         "$1::";
+    }
+
+    # Adresin sorgu kısmı (?...) yazılmaz: takip istekleri sayfa adresi ve parametre taşır. $uri çözülmüş
+    # adres olduğu için kodlanmış "?" (%3F) da sorgu sayılır ve ilk "?"'ten sonrası atılır.
+    # Yönlendiren adres ve tarayıcı bilgisi de yazılmaz.
+    map $uri $analytics_log_uri {
+        default        $uri;
+        "~^([^?]*)\?"  $1;
+    }
+
+    log_format analytics '$analytics_masked_ip [$time_local] "$request_method $analytics_log_uri $server_protocol" '
+                         '$status $body_bytes_sent $request_time';
+    access_log /var/log/nginx/access.log analytics;
+
+    # Matomo container'ının adresi Docker'ın iç DNS'inden her istekte çözülür (container yeniden
+    # oluşturulup adresi değişse de nginx'in yeniden başlatılması gerekmez)
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    server {
+        listen 80 default_server;
+        server_name _;
+
+        # Sağlık kontrolü (F5 monitor ve container healthcheck)
+        location = /healthz {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\n";
+        }
+
+        # Bütün istekler Matomo'ya. X-Forwarded-For yeniden yazılır (istemcinin gönderdiği değer iletilmez):
+        # Matomo yalnız nginx'in belirlediği gerçek IP'yi görür.
+        location / {
+            set $analytics_matomo http://matomo:80;
+            proxy_pass $analytics_matomo;
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_read_timeout 300s;
+        }
+    }
+}

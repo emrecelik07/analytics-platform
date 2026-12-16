@@ -1,0 +1,13 @@
+---
+- name: Uygulama ve kayıt dizinleri var
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - "{{ analytics_base_dir }}"
+    - "{{ analytics_base_dir }}/nginx"
+    - "{{ analytics_log_dir }}"
+    - "{{ analytics_log_dir }}/nginx"

@@ -1,6 +1,6 @@
 # Yapılacaklar ve durum
 
-Son güncelleme: 2026-12-15. Bu dosya ekip içi devir notudur: nerede kaldık, sırada ne var, kim neyi bekliyor.
+Son güncelleme: 2026-12-16. Bu dosya ekip içi devir notudur: nerede kaldık, sırada ne var, kim neyi bekliyor.
 
 ## Nerede kaldık
 
@@ -30,6 +30,9 @@ Son güncelleme: 2026-12-15. Bu dosya ekip içi devir notudur: nerede kaldık, s
 | İsimlendirme | Branch, yeni klasör/dosya, `make` komutları ve değişkenler İngilizce. `docs/` içindeki belge adları (`kurulum.md` gibi) ve mevcut dosyalar Türkçe kalır. Açıklamalar ve belgeler Türkçe |
 | Branch | İngilizce ve önekli: `feature/...`, `docs/...` (ör. `feature/matomo-implementation`) |
 | Commit mesajı | İngilizce önek + Türkçe açıklama (ör. `docs: Matomo ile devam kararı eklendi`) |
+| Ansible | ansible-core 2.21.7 (WSL Ubuntu 24.04'ün Python 3.12'siyle uyumlu), `make ansible-setup` ile ayrı sanal ortam, container yönetimi community.docker 5.4.2 |
+| nginx erişim kaydı (2026-12-16) | IP maskeli (IPv4 son iki parça sıfır, Matomo'nun 2 bayt ayarıyla aynı; IPv6'da yalnız ilk iki grup kalır), adresin sorgu kısmı, yönlendiren ve tarayıcı bilgisi yazılmaz |
+| Kayıt saklama (2026-12-16) | Sunucuda dosyaya, logrotate ile günlük döndürme; **şimdilik 14 gün** (`analytics_log_retention_days`). Kesin değer `docs/kvkk.md`'de gerekçelendirilip onaylanacak; nasıl değiştirileceği `docs/kurulum.md`'de |
 
 **Sürüm ve veritabanı (2026-12-15):** Matomo **5.14.3** ile ilerlenir (PoC'de denenen sürüm; image `matomo:5.14.3-apache`). 6.x seçilmedi: Active Directory için gereken LoginLdap eklentisinin Matomo 6 uyumlu sürümü yok (son sürüm 5.2.10, 2026-12-07), 6.0'da varsayılan ve kaldırılamayan bot filtresi headless tarayıcıyla yapılan testlerimizi etkileyebilir, API parametre denetimi sıkılaştığı için kurulum script'i yeniden denenmeli. Matomo, yeni ana sürüm çıkınca öncekine en az 12 ay kritik hata ve güvenlik düzeltmesi veriyor (https://endoflife.date/matomo). LoginLdap'ın 6 uyumlu sürümü çıkınca 6.x'e geçiş yeniden değerlendirilir. Sahte veritabanı sunucusu **MariaDB** (PoC ile aynı sürüm, 11.4.14).
 
@@ -63,11 +66,11 @@ Uygulanacak yol:
 ### Sıradaki işler (önce araçtan bağımsız kısım)
 
 **Altyapı (Faz 3 hazırlığı)**
-- [ ] **Ansible test hedefi:** Docker'da Ubuntu 24.04 çalıştıran bir "sahte VM". Systemd ve SSH açık, `--privileged` (role bu makinenin içine Docker kuracak, yani container içinde Docker çalışabilmeli). Ansible ona gerçek sunucu gibi SSH ile bağlanır. Yeri: `ansible/test-target/`.
-- [ ] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor MariaDB (PoC ile aynı sürüm).
-- [ ] **Ansible iskeleti** (`devops-infra` düzeninde): `ansible/ansible.cfg`, `inventories/{local,staging,prod}/` (`hosts.yml`, `group_vars/all/{main.yml,vault.yml.example}`), `playbooks/site.yml`, `roles/analytics/{defaults,handlers,tasks,templates}`.
-- [ ] **Role'ün araçtan bağımsız görevleri:** Docker Engine + compose eklentisi, dizinler, nginx reverse proxy (şemada VM içinde uygulamanın önünde), log rotasyonu.
-- [ ] **Lint:** `ansible-lint` + `yamllint` yerelde temiz. Pipelines cevabına göre CI'a bağlanır.
+- [x] **Ansible test hedefi:** Docker'da Ubuntu 24.04 çalıştıran bir "sahte VM". Systemd ve SSH açık, `--privileged` (role bu makinenin içine Docker kuracak, yani container içinde Docker çalışabilmeli). Ansible ona gerçek sunucu gibi SSH ile bağlanır. Yeri: `ansible/test-target/`.
+- [x] **Sahte DBA sunucusu:** ayrı bir veritabanı container'ı. Playbook onu kurmaz, yalnız adresini ve kullanıcısını değişken olarak alır (gerçekte veritabanı DBA'da olacak). Motor MariaDB (PoC ile aynı sürüm).
+- [x] **Ansible iskeleti** (`devops-infra` düzeninde): `ansible/ansible.cfg`, `inventories/{local,staging,prod}/` (`hosts.yml`, `group_vars/all/{main.yml,vault.yml.example}`), `playbooks/site.yml`, `roles/analytics/{defaults,handlers,tasks,templates}`.
+- [x] **Role'ün araçtan bağımsız görevleri:** Docker Engine + compose eklentisi, dizinler, nginx reverse proxy (şemada VM içinde uygulamanın önünde), log rotasyonu. Komutlar: `docs/kurulum.md`.
+- [x] **Lint:** `ansible-lint` + `yamllint` yerelde temiz (`make lint`). Pipelines cevabına göre CI'a bağlanır.
 
 **Uygulama ve uyum**
 - [ ] **Ortak tracker snippet'i:** PoC'deki `poc/test-site/html/tracker.js` temel alınır. Tracker `load` olayından sonra yüklenir, GPC açıksa yüklenmez, `tc`/`email`/`token` parametreleri temizlenir, her çağrı `try/catch` içinde yapılır, site ID ortam değişkeninden gelir.
@@ -84,9 +87,9 @@ Uygulanacak yol:
 - [ ] (Resmi karar Umami çıkarsa) Umami: eski veri silme işi + aylık özet kararı (raporlar silinmesin diye); `PRIVATE_MODE`; `TRUSTED_PROXIES`; opt-out düğmesi.
 
 **Faz 3: Ansible**
-- [ ] Araca özgü görevler: `env.j2`, compose şablonu, ilk kurulum/ayarlar, zamanlanmış işler, sağlık kontrolü.
+- [x] Araca özgü görevler: compose şablonu, ilk kurulum/ayarlar (`matomo-setup.sh`), zamanlanmış işler, nginx sağlık kontrolü (`/healthz`).
 - [ ] Secret'lar `ansible-vault` ile.
-- [ ] Boş test hedefine tek komutla kurulum; ikinci çalıştırmada `changed=0`.
+- [x] Boş test hedefine tek komutla kurulum; ikinci çalıştırmada `changed=0`.
 - [ ] `playbooks/upgrade.yml` (önce yedek, sonra sürüm değişkeni, playbook, sağlık kontrolü) ve `playbooks/backup.yml`; yedekten geri yükleme yerelde denenir.
 - [ ] Kesinti testi yeni kurulumla tekrarlanır.
 - [ ] (İsteğe bağlı) Hocanın vereceği geçici sunucuda deneme.

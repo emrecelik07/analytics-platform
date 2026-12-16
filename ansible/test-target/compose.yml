@@ -1,0 +1,67 @@
+---
+# Ansible test ortamı: "sahte sunucu" (target) + "sahte veritabanı sunucusu" (db).
+# Gerçekte veritabanı DBA'nın ayrı sunucusundadır; playbook onu kurmaz, yalnız adresini değişkenden alır.
+# Komutlar repo kökündeki Makefile'dan çalıştırılır: make target-up / target-down / target-reset / target-ssh
+name: analytics-test-target
+
+services:
+  target:
+    build:
+      context: .
+      args:
+        SSH_USER: ${TARGET_SSH_USER:-ansible}
+        SSH_PUBLIC_KEY: ${TARGET_SSH_PUBLIC_KEY:-}
+    image: analytics-test-target:local
+    hostname: analytics-test
+    # systemd ve içerideki Docker Engine için gerekli
+    privileged: true
+    tmpfs:
+      - /run
+      - /run/lock
+    volumes:
+      # İçerideki Docker'ın verisi ayrı volume'larda: overlay üstünde overlay çalışmaz.
+      # Docker 29 image katmanlarını containerd altında tutar, ikisi de gerekli.
+      - target-docker:/var/lib/docker
+      - target-containerd:/var/lib/containerd
+    ports:
+      - "127.0.0.1:${TARGET_SSH_PORT:-2222}:22"   # Ansible ve make target-ssh
+      - "127.0.0.1:${TARGET_HTTP_PORT:-8090}:80"  # içerideki nginx (role kurduktan sonra)
+    healthcheck:
+      test: ["CMD", "systemctl", "is-active", "--quiet", "ssh.service"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks: [test-net]
+
+  # Test makinesinin içindeki container'lar bu sunucuyu adıyla bulamaz (iç içe Docker'da ad çözümleme
+  # aktarılmaz); bu yüzden sabit IP'si var ve Ansible ona IP ile bağlanır (inventories/local).
+  db:
+    # PoC ile aynı sürüm
+    image: mariadb:11.4.14
+    hostname: analytics-db
+    environment:
+      MARIADB_DATABASE: ${TEST_DB_NAME:-matomo}
+      MARIADB_USER: ${TEST_DB_USER:-matomo}
+      MARIADB_PASSWORD: ${TEST_DB_PASSWORD:?make target-up kullanin}
+      MARIADB_ROOT_PASSWORD: ${TEST_DB_ROOT_PASSWORD:?make target-up kullanin}
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      test-net:
+        ipv4_address: 172.29.0.10
+
+volumes:
+  target-docker:
+  target-containerd:
+  db:
+
+networks:
+  test-net:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

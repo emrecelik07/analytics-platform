@@ -1,0 +1,18 @@
+---
+# prod ortamının değişkenleri. Role'ün varsayılanları: roles/analytics/defaults/main.yml
+analytics_environment: prod
+
+# X-Forwarded-For başlığına güvenilen vekiller: F5 çiftinin bütün self/SNAT adresleri, CIDR listesi olarak
+# (Sistem Ekibi'nden gelince doldurulacak). Boş kalırsa playbook başta durur.
+analytics_trusted_proxies: []  # DOLDURULACAK
+
+# Panelin ve takip kodunun dışarıdan görünen adresi
+analytics_public_url: https://analitik.<alanadi>  # DOLDURULACAK
+
+# Veritabanı: DBA'nın ayrı sunucusu
+analytics_db_host: ""  # DOLDURULACAK
+analytics_db_name: matomo
+analytics_db_user: matomo
+# Parolalar şifreli vault.yml'den (bkz. vault.yml.example)
+analytics_db_password: "{{ vault_analytics_db_password | default('') }}"
+analytics_matomo_admin_password: "{{ vault_analytics_matomo_admin_password | default('') }}"

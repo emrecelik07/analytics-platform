@@ -1,0 +1,13 @@
+---
+- name: Docker'ı yeniden başlat
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+
+- name: Nginx'i yeniden başlat
+  community.docker.docker_compose_v2:
+    project_src: "{{ analytics_base_dir }}"
+    project_name: analytics
+    services:
+      - nginx
+    state: restarted

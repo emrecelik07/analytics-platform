@@ -1,0 +1,13 @@
+---
+# Analitik sunucusunu baştan sona kurar. Yerel test makinesi için: make deploy-local
+# Elle çalıştırırken ansible/ klasöründe ve Makefile'daki gibi ANSIBLE_CONFIG ile
+# ANSIBLE_HOME verilerek: ansible-playbook -i inventories/<ortam> playbooks/site.yml
+# (Repo Windows diskindeyse Ansible klasördeki ansible.cfg'yi kendiliğinden okumaz.)
+- name: Analitik sunucusunu kur
+  hosts: analytics
+  become: true
+  roles:
+    # Sunucu temel ayarları devops-infra'daki "common" role'ü ile yapılır. Bu repoya erişim
+    # henüz yok; taşıma sonrası buraya eklenecek:
+    # - role: common
+    - role: analytics

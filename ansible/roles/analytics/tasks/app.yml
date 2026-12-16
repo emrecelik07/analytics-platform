@@ -1,0 +1,36 @@
+---
+# Matomo'ya özgü görevler. Container'lar (matomo, cron) compose.yml'de, nginx ile birlikte başlatılır
+# (tasks/nginx.yml); burada ilk kurulum ve KVKK ayarları yapılır.
+
+- name: Kurulum betiğinin ihtiyacı olan curl kurulu
+  ansible.builtin.apt:
+    name: curl
+    state: present
+
+# Parolalar sunucuda yalnız root'un okuyabildiği dosyada durur (Matomo'nun kendi config dosyası da DB parolasını
+# böyle tutar). no_log: içerik --diff ya da -vvv çıktısında görünmesin.
+- name: Matomo parolaları (yalnız root okuyabilir)
+  ansible.builtin.copy:
+    content: |
+      MATOMO_DB_PASSWORD={{ analytics_db_password | quote }}
+      MATOMO_ADMIN_PASSWORD={{ analytics_matomo_admin_password | quote }}
+    dest: "{{ analytics_base_dir }}/secrets.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Matomo kurulum ve ayar betiği
+  ansible.builtin.template:
+    src: matomo-setup.sh.j2
+    dest: "{{ analytics_base_dir }}/matomo-setup.sh"
+    owner: root
+    group: root
+    mode: "0750"
+
+# Kurulum yalnız ilk seferde yapılır; ayarlar her çalıştırmada yeniden uygulanır (değişiklik saymaz)
+- name: Matomo kurulumu ve KVKK ayarları
+  ansible.builtin.command:
+    cmd: "{{ analytics_base_dir }}/matomo-setup.sh"
+  register: analytics_matomo_setup
+  changed_when: "'MATOMO_KURULDU' in analytics_matomo_setup.stdout"

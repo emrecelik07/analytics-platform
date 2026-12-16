@@ -1,0 +1,5 @@
+---
+# Gizli değişkenler için örnek. Gerçek dosya (vault.yml) ansible-vault ile şifrelenir:
+#   cp vault.yml.example vault.yml && ansible-vault encrypt vault.yml
+# Yerel test ortamında vault kullanılmaz: parolalar ansible/test-target/.env dosyasından okunur
+# (bkz. group_vars/all/main.yml).
