@@ -1,0 +1,53 @@
+---
+# Umami'yi yerelde incelemek için önizleme (yalnız gözlem; KVKK ayarı ve sunucu kurulumu yok).
+# Kullanım: make umami-up (repo kökünde). Ayrıntı: README.md
+name: umami-preview
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      # Yalnız bu yerel önizleme için; veritabanı portu dışarı açılmaz
+      POSTGRES_PASSWORD: umami
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.1
+    environment:
+      DATABASE_URL: postgresql://umami:umami@db:5432/umami
+      APP_SECRET: umami-preview-local
+      # Dışarıya istek gitmesin
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+    ports:
+      - "127.0.0.1:8083:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/heartbeat"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    init: true
+
+  # Örnek veri yükler (make umami-up çalıştırır); veri zaten varsa bir şey eklemez
+  seed:
+    image: postgres:17.12-alpine
+    profiles: [seed]
+    environment:
+      PGPASSWORD: umami
+    command: ["psql", "-q", "-h", "db", "-U", "umami", "-d", "umami", "-v", "ON_ERROR_STOP=1", "-f", "/seed.sql"]
+    volumes:
+      - ./seed.sql:/seed.sql:ro
+
+volumes:
+  db:

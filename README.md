@@ -20,12 +20,16 @@ make deploy-local    # Matomo'yu kurar → http://127.0.0.1:8090
 make help            # bütün komutlar
 ```
 
+**Umami'yi denemek için:** [`docker/umami-preview/README.md`](docker/umami-preview/README.md) — `make umami-up` ile
+örnek veriyle dolu bir Umami yerelde açılır (yalnız gözlem amaçlı).
+
 ## Klasörler
 
 | Yer | İçerik |
 | --- | --- |
 | `ansible/` | Kurulum otomasyonu: `inventories/` (local, staging, prod ortamları), `playbooks/site.yml`, `roles/analytics/` (Docker, nginx, log rotasyonu, Matomo) |
 | `ansible/test-target/` | Yerel test sunucusu (Docker içinde boş Ubuntu 24.04) ve sahte veritabanı sunucusu |
+| `docker/umami-preview/` | Umami'yi yerelde incelemek için önizleme (örnek veriyle) |
 | `docs/kurulum.md` | Kurulum kılavuzu |
 | `docs/adr/0001-arac-secimi.md` | Araç seçimi: adayların karşılaştırması ve gerekçeler |
 | `docs/poc/` | Matomo ve Umami deneme kurulumlarının (PoC) sonuçları ve ekran görüntüleri |
