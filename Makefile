@@ -30,7 +30,7 @@ export PYTHONWARNINGS := ignore:DSA is deprecated
 
 .DEFAULT_GOAL := help
 .PHONY: help target-up target-down target-reset target-ssh target-ps target-logs \
-	ansible-setup ansible-check lint deploy-local
+	ansible-setup ansible-check lint deploy-local umami-up umami-down umami-reset
 
 help:
 	@echo "make target-up     - test makinesini (bos Ubuntu 24.04) ve sahte veritabanini baslatir"
@@ -42,6 +42,9 @@ help:
 	@echo "make ansible-setup - Ansible ve lint araclarini sabit surumlerle kurar ($(ANSIBLE_VENV))"
 	@echo "make lint          - yamllint + ansible-lint"
 	@echo "make deploy-local  - playbook'u yerel test makinesine uygular"
+	@echo "make umami-up      - Umami onizlemesini ornek veriyle acar (http://127.0.0.1:8083)"
+	@echo "make umami-down    - Umami onizlemesini durdurur"
+	@echo "make umami-reset   - Umami onizlemesini sifirdan acar"
 
 # Test için SSH anahtar çifti (parolasız; yalnız bu yerel test makinesi için)
 $(TARGET_SSH_KEY):
@@ -105,3 +108,18 @@ deploy-local: ansible-check
 		-e ansible_port=$(TARGET_SSH_PORT) -e ansible_user=$(TARGET_SSH_USER) \
 		-e ansible_ssh_private_key_file=$(TARGET_SSH_KEY) \
 		-e analytics_public_url=http://127.0.0.1:$(TARGET_HTTP_PORT)
+
+# --- Umami önizlemesi (docker/umami-preview): yalnız gözlem amaçlı ---
+UMAMI_COMPOSE := docker compose --project-directory docker/umami-preview -f docker/umami-preview/compose.yml
+
+umami-up:
+	$(UMAMI_COMPOSE) up -d --wait db umami
+	$(UMAMI_COMPOSE) run --rm seed
+	@echo "Umami: http://127.0.0.1:8083  (kullanici: admin, parola: umami)"
+
+umami-down:
+	$(UMAMI_COMPOSE) down
+
+umami-reset:
+	$(UMAMI_COMPOSE) down -v
+	$(MAKE) umami-up
