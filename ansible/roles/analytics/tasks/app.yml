@@ -1,3 +1,5 @@
 ---
 # Matomo'ya özgü görevler (compose şablonu, ilk kurulum, ayarlar, zamanlanmış işler). Sonraki adımlarda.
+# Not: nginx Matomo'ya iletirken X-Forwarded-For'u $remote_addr ile yazmalı ($proxy_add_x_forwarded_for değil),
+# Matomo'nun proxy_ips ayarı da nginx container'ının ağını göstermeli.
 []

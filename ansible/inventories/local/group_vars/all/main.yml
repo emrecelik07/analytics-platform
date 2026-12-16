@@ -1,3 +1,9 @@
 ---
 # Yerel test ortamının değişkenleri. Role'ün varsayılanları: roles/analytics/defaults/main.yml
 analytics_environment: local
+
+# Yerelde X-Forwarded-For'u (sahte istemci IP'siyle test için) Docker'ın özel ağlarından kabul et.
+# Üretimde burası F5'in adresleri olur.
+analytics_trusted_proxies:
+  - 172.16.0.0/12
+  - 127.0.0.1/32

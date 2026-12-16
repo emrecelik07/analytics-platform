@@ -1,0 +1,22 @@
+---
+# nginx kayıtları her gün döndürülür; analytics_log_retention_days günden eskisi silinir.
+
+- name: Logrotate kurulu
+  ansible.builtin.apt:
+    name: logrotate
+    state: present
+
+- name: Analitik kayıtları için logrotate kuralı
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: /etc/logrotate.d/analytics
+    owner: root
+    group: root
+    mode: "0644"
+    validate: logrotate --debug %s
+
+- name: Logrotate zamanlayıcısı açık
+  ansible.builtin.systemd_service:
+    name: logrotate.timer
+    state: started
+    enabled: true

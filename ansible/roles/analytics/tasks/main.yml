@@ -1,5 +1,5 @@
 ---
-# Görev sırası. Araçtan bağımsız görevler (Docker, dizinler, nginx, log rotasyonu) sonraki adımda eklenecek.
+# Görev sırası. Matomo'ya özgü görevler sonraki adımda tasks/app.yml'de.
 
 - name: Ortam adı inventory'de tanımlı ve geçerli mi
   ansible.builtin.assert:
@@ -8,6 +8,37 @@
       - analytics_environment in ['local', 'staging', 'prod']
     fail_msg: "analytics_environment inventory'nin group_vars/all/main.yml dosyasında local, staging ya da prod olmalı"
     quiet: true
+
+- name: Güvenilen vekil adresleri (F5) bir liste ve local dışında boş değil
+  ansible.builtin.assert:
+    that:
+      - analytics_trusted_proxies is sequence
+      - analytics_trusted_proxies is not string
+      - analytics_environment == 'local' or analytics_trusted_proxies | length > 0
+    fail_msg: >-
+      analytics_trusted_proxies bir liste olmalı (ör. [10.1.2.3/32]) ve {{ analytics_environment }} ortamında
+      boş olmamalı: F5'in adresleri inventories/{{ analytics_environment }}/group_vars/all/main.yml dosyasına
+      yazılmalı (yoksa bütün ziyaretler F5'in adresinden gelmiş gibi kaydedilir)
+    quiet: true
+
+- name: Kayıt saklama süresi en az 1 gün
+  ansible.builtin.assert:
+    that:
+      - analytics_log_retention_days | int >= 1
+    fail_msg: "analytics_log_retention_days en az 1 olmalı (şu an: {{ analytics_log_retention_days }})"
+    quiet: true
+
+- name: Docker Engine
+  ansible.builtin.import_tasks: docker.yml
+
+- name: Dizinler
+  ansible.builtin.import_tasks: directories.yml
+
+- name: Log rotasyonu
+  ansible.builtin.import_tasks: logrotate.yml
+
+- name: Nginx reverse proxy
+  ansible.builtin.import_tasks: nginx.yml
 
 # Matomo'ya özgü görevler tek yerde durur (tasks/app.yml). İçine görev eklenince açılacak:
 # - name: Matomo'ya özgü görevler

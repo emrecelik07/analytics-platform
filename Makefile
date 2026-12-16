@@ -24,6 +24,9 @@ export ANSIBLE_CONFIG := $(CURDIR)/$(ANSIBLE_DIR)/ansible.cfg
 # Ansible'ın kendi klasörü (koleksiyonlar, ansible-lint önbelleği) de projeye ait sanal ortamın içinde
 # durur; başka projelerle çakışmaz
 export ANSIBLE_HOME := $(ANSIBLE_VENV)/ansible-home
+# ansible-core'un kendi kodundan gelen zararsız "DSA is deprecated" uyarısı ansible-playbook'ta gizlenir
+# (işleyişi etkilemez). ansible-lint kendi uyarı ayarını kullandığı için orada yine görünebilir.
+export PYTHONWARNINGS := ignore:DSA is deprecated
 
 .DEFAULT_GOAL := help
 .PHONY: help target-up target-down target-reset target-ssh target-ps target-logs \
@@ -45,11 +48,13 @@ $(TARGET_SSH_KEY):
 	@mkdir -p $(dir $@) && chmod 700 $(dir $@)
 	ssh-keygen -q -t ed25519 -N '' -C analytics-test-target -f $@
 
-# Her __RANDOM__ için ayrı 64 karakterlik onaltılık parola üretilir; dosya varsa dokunulmaz
+# Her __RANDOM__ için ayrı 64 karakterlik onaltılık parola üretilir; dosya varsa dokunulmaz.
+# İçerik önce bellekte üretilir, yalnız tamamlanırsa dosyaya yazılır (yarıda kalırsa bozuk .env ya da
+# geçici dosya kalmaz).
 $(TARGET_DIR)/.env: | $(TARGET_DIR)/.env.example
-	awk '/=__RANDOM__/ { cmd = "openssl rand -hex 32"; cmd | getline r; close(cmd); sub(/=__RANDOM__/, "=" r) } { print }' \
-		$(TARGET_DIR)/.env.example > $@
-	chmod 600 $@
+	content=$$(awk '/=__RANDOM__/ { r = ""; cmd = "openssl rand -hex 32"; cmd | getline r; close(cmd); if (r == "") exit 1; sub(/=__RANDOM__/, "=" r) } { print }' \
+		$(TARGET_DIR)/.env.example) && \
+	(umask 077 && printf '%s\n' "$$content" > $@)
 
 target-up: $(TARGET_SSH_KEY) $(TARGET_DIR)/.env
 	TARGET_SSH_PUBLIC_KEY="$$(cat $(TARGET_SSH_KEY).pub)" $(TARGET_COMPOSE) up -d --build --wait
@@ -65,10 +70,10 @@ target-reset: $(TARGET_DIR)/.env
 target-ssh: $(TARGET_SSH_KEY)
 	ssh $(TARGET_SSH_OPTS) $(TARGET_SSH_USER)@127.0.0.1
 
-target-ps:
+target-ps: $(TARGET_DIR)/.env
 	$(TARGET_COMPOSE) ps
 
-target-logs:
+target-logs: $(TARGET_DIR)/.env
 	$(TARGET_COMPOSE) logs --tail=50
 
 # --- Ansible komutları ---

@@ -1,3 +1,7 @@
 ---
 # staging ortamının değişkenleri. Role'ün varsayılanları: roles/analytics/defaults/main.yml
 analytics_environment: staging
+
+# X-Forwarded-For başlığına güvenilen vekiller: F5 çiftinin bütün self/SNAT adresleri, CIDR listesi olarak
+# (Sistem Ekibi'nden gelince doldurulacak). Boş kalırsa playbook başta durur.
+analytics_trusted_proxies: []  # DOLDURULACAK

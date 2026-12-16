@@ -1,0 +1,112 @@
+---
+# Docker Engine + compose eklentisi, Docker'ın resmi apt deposundan ve sabit sürümle.
+# Kaynak: https://docs.docker.com/engine/install/ubuntu/
+
+- name: Depo için gereken paketler kurulu
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - gnupg
+      # deb822_repository modülü için gerekli
+      - python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Anahtar klasörü var
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Özet değeri (sha256) tutmayan bir dosya hiç yazılmaz; dosya yerinde ve özeti tutuyorsa yeniden indirilmez.
+- name: Docker paket imzalama anahtarı indirildi
+  ansible.builtin.get_url:
+    url: "{{ analytics_docker_gpg_url }}"
+    dest: /etc/apt/keyrings/docker.asc
+    checksum: "sha256:{{ analytics_docker_gpg_sha256 }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Anahtar dosyası var mı (değişiklik yapmadan deneme modunda boş sunucuda olmayabilir)
+  ansible.builtin.stat:
+    path: /etc/apt/keyrings/docker.asc
+  register: analytics_docker_gpg_file
+
+- name: Anahtarın parmak izi okundu
+  ansible.builtin.command:
+    cmd: gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc
+  register: analytics_docker_gpg_keys
+  changed_when: false
+  check_mode: false
+  when: analytics_docker_gpg_file.stat.exists
+
+- name: Dosyada yalnız Docker'ın resmi anahtarı var
+  ansible.builtin.assert:
+    that:
+      - analytics_docker_gpg_keys.stdout_lines | select('match', '^pub:') | list | length == 1
+      - ("fpr:::::::::" ~ analytics_docker_gpg_fingerprint ~ ":") in analytics_docker_gpg_keys.stdout
+    fail_msg: >-
+      Docker anahtar dosyası beklenen tek anahtarı (parmak izi {{ analytics_docker_gpg_fingerprint }})
+      içermiyor
+    quiet: true
+  when: analytics_docker_gpg_file.stat.exists
+
+- name: Docker apt deposu tanımlı
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: "{{ analytics_docker_repo_url }}"
+    suites: "{{ ansible_facts['distribution_release'] }}"
+    components: stable
+    architectures: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+    signed_by: /etc/apt/keyrings/docker.asc
+    state: present
+  register: analytics_docker_repo
+
+- name: Docker paketleri sabit sürümle kurulu
+  ansible.builtin.apt:
+    name:
+      - "docker-ce={{ analytics_docker_ce_version }}"
+      - "docker-ce-cli={{ analytics_docker_ce_version }}"
+      - "containerd.io={{ analytics_containerd_version }}"
+      - "docker-compose-plugin={{ analytics_docker_compose_version }}"
+    state: present
+    # Önceki bir çalıştırma depo tanımlandıktan sonra yarıda kaldıysa da paket listesi güncel olsun
+    update_cache: true
+    # Sürüm değişkeni değiştirilince kilitli (hold) paketler yükseltilebilsin ya da geri alınabilsin
+    allow_change_held_packages: true
+    allow_downgrade: true
+
+- name: Docker paketleri kendiliğinden güncellenmez (apt upgrade sürümü değiştirmesin)
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop:
+    - docker-ce
+    - docker-ce-cli
+    - containerd.io
+    - docker-compose-plugin
+
+# Not: log ayarları yalnız yeni oluşturulan container'lara uygulanır; mevcutlar yeniden oluşturulmalı.
+- name: Docker ayarları (container çıktılarının boyut sınırı, Docker yeniden başlarken container'lar çalışır kalır)
+  ansible.builtin.template:
+    src: docker-daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Docker'ı yeniden başlat
+
+- name: Docker servisi açık ve açılışta başlıyor
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true
+
+# daemon.json değiştiyse Docker nginx'ten önce yeniden başlasın
+- name: Bekleyen Docker yeniden başlatması uygulandı
+  ansible.builtin.meta: flush_handlers

@@ -1,0 +1,19 @@
+# {{ ansible_managed }}
+# nginx kayıtları her gün döndürülür; bugünün dosyası dahil en çok {{ analytics_log_retention_days }} günlük kayıt
+# tutulur (analytics_log_retention_days, bkz. roles/analytics/defaults/main.yml). Döndürülen dosyanın adındaki
+# tarih, içindeki kayıtların günüdür (dateyesterday). Aynı gün elle ikinci kez zorla döndürme hata verir.
+# copytruncate: dosya kopyalanıp sıfırlanır, nginx'in dosyayı yeniden açması gerekmez. (nginx'in
+# container içindeki iş süreçleri root değildir ve sunucudaki kayıt klasörüne erişemez; yeniden açma
+# sinyaliyle kayıt tutmayı bırakır.) Kopyalama anında yazılan birkaç satır kaybolabilir.
+{{ analytics_log_dir }}/nginx/*.log {
+    daily
+    rotate {{ [analytics_log_retention_days | int - 1, 0] | max }}
+    maxage {{ analytics_log_retention_days }}
+    dateext
+    dateyesterday
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

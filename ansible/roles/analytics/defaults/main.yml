@@ -1,6 +1,49 @@
 ---
-# analytics role'ünün varsayılan değişkenleri. Ortama göre değişenler inventories/<ortam>/group_vars'ta.
-# Kural: bütün değişkenler "analytics_" ile başlar.
-
+# analytics role'ünün varsayılan değişkenleri. Ortama göre değişenler inventories/<ortam>/group_vars/all/main.yml'de
+# ezilir. Kural: bütün değişkenler "analytics_" ile başlar.
+#
 # analytics_environment (local, staging, prod) bilerek burada yok: her inventory kendisi verir,
 # unutulursa role başta durur (tasks/main.yml).
+
+# --- Docker Engine: Docker'ın resmi apt deposundan, sürümler sabit -----------------------------
+analytics_docker_repo_url: https://download.docker.com/linux/ubuntu
+analytics_docker_gpg_url: https://download.docker.com/linux/ubuntu/gpg
+# Docker'ın paket imzalama anahtarının parmak izi; indirilen anahtar bununla karşılaştırılır
+analytics_docker_gpg_fingerprint: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+# Anahtar dosyasının sha256 özeti: tutmazsa dosya hiç yazılmaz; dosya yerindeyse yeniden indirilmez
+analytics_docker_gpg_sha256: 1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
+analytics_docker_ce_version: "5:29.10.2-1~ubuntu.24.04~noble"
+analytics_containerd_version: "2.4.3-1~ubuntu.24.04~noble"
+analytics_docker_compose_version: "5.8.1-1~ubuntu.24.04~noble"
+# Container çıktıları (docker logs) için boyut sınırı: dosya başına boyut ve en çok dosya sayısı
+analytics_docker_log_max_size: 10m
+analytics_docker_log_max_file: 5
+
+# --- Dizinler ---------------------------------------------------------------------------------
+# Compose dosyası ve yapılandırmalar
+analytics_base_dir: /opt/analytics
+# Erişim ve hata kayıtları (logrotate ile döndürülür)
+analytics_log_dir: /var/log/analytics
+
+# --- nginx (uygulamanın önündeki reverse proxy) ------------------------------------------------
+analytics_nginx_image: nginx:1.30.8-alpine
+# Sunucuda nginx'in dinlediği adres ve port; TLS F5'te sonlanır. Docker'ın açtığı portlar sunucudaki
+# güvenlik duvarını (ufw) atlar: üretimde bu porta yalnız F5'in erişebildiği ağ tarafında sağlanmalı
+# ya da adres yalnız F5'e bakan arayüzün IP'si yapılmalı.
+analytics_http_bind_address: 0.0.0.0
+analytics_http_port: 80
+# nginx hata kaydının seviyesi (debug, info, notice, warn, error, crit). Hata kaydı istemci IP'sini, tam
+# istek satırını ve yönlendiren adresi maskesiz yazar (bkz. docs/kurulum.md "Bilinen durumlar").
+analytics_nginx_error_log_level: warn
+# X-Forwarded-For başlığına güvenilen vekiller (CIDR listesi). Üretimde F5'in adresleri.
+# Boşsa başlık yok sayılır ve isteği doğrudan gönderen adres kullanılır. local dışındaki ortamlarda
+# boş bırakılamaz (role başta durur): F5 çiftinin (HA) bütün self/SNAT adresleri yazılmalı.
+analytics_trusted_proxies: []
+
+# --- Kayıtların saklama süresi -----------------------------------------------------------------
+# nginx erişim ve hata kayıtları her gün döndürülür; en çok bu kadar günlük kayıt tutulur (bugünün dosyası dahil).
+# Değiştirmek için ilgili ortamın inventories/<ortam>/group_vars/all/main.yml dosyasına
+#   analytics_log_retention_days: 30
+# yazıp playbook'u yeniden çalıştırın (make deploy-local ya da docs/kurulum.md'deki komut).
+# Kesin değer KVKK belgesinde (docs/kvkk.md) gerekçelendirilip onaylanacak; şimdilik 14 gün.
+analytics_log_retention_days: 14
